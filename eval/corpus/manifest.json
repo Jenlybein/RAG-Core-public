@@ -1,0 +1,74 @@
+{
+  "_readme": [
+    "评测语料的落库布局：哪个文件进哪个知识库。",
+    "kb_id 全部由 eval_retrieval.py 固定并使用：重跑先按这些 id 清空再写入，",
+    "所以语料永远不会被索引两遍。这里列出的每个 id 都带 eval 前缀，与真实业务库不相交；",
+    "脚本的清空、加载与删库一律从本文件的 kbs 派生，不在代码里另写一份清单。",
+    "v2 起语料扩到 8 篇（v1 是 2 篇 39 片）：每路召回深度 20，语料只有几十片时",
+    "两路一捞就覆盖大半个库，Recall@5 必然同时到顶——v1 的 1.0000 就是这么来的。",
+    "v3 扩到 15 篇：除数量外刻意加了文档**类型**——价格表（表格密集）、SLA 条款、",
+    "FAQ 问答对、故障复盘（时间线叙事）、发布说明（版本对比）、入职指引、会议纪要。",
+    "理由是切块策略对「表格」「问答对」「时间线」的敏感度远高于普通说明文，",
+    "只用一类文档测出来的差距会偏小。",
+    "当前（v4）共 21 篇 / 469 片（默认 512/50 结构化口径）：量程放宽到 200–800 片，",
+    "因为折叠后一条结果代表一节，交付级口径下有效单元数远小于切片数，量程太窄会失去分辨力；",
+    "语料仍按文档类型分层，故意保留表格、问答对、时间线这些对切块敏感的形状。",
+    "代码块语料布局：dev_code_examples.md 放 2 个 python、2 个 json 与 2 个无语言标记围栏；",
+    "三类各两块，整篇挂在 kb-eval-ref 下；连同它，默认 512/50 结构化口径复算为 469 片，",
+    "测切块器对「有语言标记按语法分隔符切」与「无标记回退通用分隔符」的处理差异，",
+    "保证代码块真的参与评测而不是只待在 fixture 里。",
+    "empty_kb 刻意不挂任何文档：它只用来触发 no_indexed_chunks 这一种空结果原因。"
+  ],
+  "kbs": [
+    {
+      "kb_id": "kb-eval",
+      "name": "评测语料库·客户支持",
+      "description": "语义合成语料：错误码、型号、退款与计费、安全合规、价格表、SLA、FAQ（均带大量近义噪声）",
+      "documents": [
+        "support_errors.md",
+        "support_models.md",
+        "support_refund.md",
+        "product_spec.md",
+        "billing_policy.md",
+        "security_compliance.md",
+        "price_list.md",
+        "sla_terms.md",
+        "faq_short.md"
+      ]
+    },
+    {
+      "kb_id": "kb-eval-ops",
+      "name": "评测语料库·运维值班",
+      "description": "多库检索验收用的第二个库：值班处置、变更管理、故障复盘与发布说明，与客户支持库主题部分重叠",
+      "documents": [
+        "ops_runbook.md",
+        "ops_change.md",
+        "incident_report.md",
+        "release_notes.md"
+      ]
+    },
+    {
+      "kb_id": "kb-eval-biz",
+      "name": "评测语料库·商务与人事",
+      "description": "第三类文档：入职指引（流程清单）与评审纪要（非结构化对话），与前两个库主题不重叠",
+      "documents": ["onboarding.md", "meeting_minutes.md"]
+    },
+    {
+      "kb_id": "kb-eval-long",
+      "name": "评测语料库·长章节",
+      "description": "对照组：每节 900-1200 字，刻意超过 chunk_size=800。前三个库的章节中位只有 144 字，一个 800 字窗口能装 5-6 节，朴素切块的错误因此很温和；这个库用来看「一节大于窗口」时差距会不会放大",
+      "documents": ["deploy_guide.md", "troubleshoot_deep.md", "integration_api.md"]
+    },
+    {
+      "kb_id": "kb-eval-ref",
+      "name": "评测语料库·接口与配置参考",
+      "description": "h1>h2>h3>h4 四层嵌套：接口参考与配置手册。前面五个库最多两层，切块器的「### 及以下只加深路径、不新起切片」规则从未被真正测过。这个库让 heading_path 出现 2/3/4 段三种深度",
+      "documents": ["api_reference.md", "config_reference.md", "dev_code_examples.md"]
+    }
+  ],
+  "empty_kb": {
+    "kb_id": "kb-eval-empty",
+    "name": "评测语料库·空库",
+    "description": "验证 no_indexed_chunks 用，不写任何文档"
+  }
+}

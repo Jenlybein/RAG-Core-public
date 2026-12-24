@@ -1,0 +1,3579 @@
+{
+  "_readme": [
+    "201 道评测题 + 人工标注的相关切片，按题型分类（type），共 20 种题型（原 137 题 + #240 追加 34 道改写专项题 + #245 追加 30 道多要点复合真题，既有 171 题逐字保留）。",
+    "标签格式是 (document, heading_path)，document 是 eval/corpus/ 下的文件名去掉扩展名；",
+    "heading_path 是切块器产出的章节路径（h1/h2 用 ' > ' 连接）。脚本会在索引完成之后用",
+    "真实切片元数据解析标签：0 片当场失败（标注写错），一节多片则全部纳入相关集合 ——",
+    "标签写错会当场失败，而不是静默算成漏召。#62 起多片不再拒绝，见 tests/test_eval_label_resolution.py。",
+    "",
+    "题型（type）：",
+    "- exact_code：问错误码，考字面命中；trap 字段标注「语义几乎一样、但不该排第一」的孪生切片。",
+    "- rare_token：问随机项目代号（嵌入模型没见过这串字），是「罕见词盲区」的干净测试。",
+    "- model_number：问型号，考后缀差异（XR-2000 / XR-2000 Pro / XR-2100）。",
+    "- colloquial：口语问法，与文档措辞不共享关键字。",
+    "- synonym：同义换词（退款 / 退还 / 退钱 / 退费 / 换货）。",
+    "- cross_section：答案分散在两节，必须两片都进 top-k。",
+    "- table_lookup：查表格里的行，考行级片召回 + 整表返回。",
+    "- noise_robust / negative_scope：带干扰词或范围限定，考不被近似内容带偏。",
+    "- absent：库里确实没有的主题；不计入主平均，单独报误召。",
+    "- false_premise：问题前提本身不成立；不计入主平均。",
+    "- counterfactual：反事实问法，考不把「没发生过的事」当命中。",
+    "- noisy_context：80–150 字真实工单/群聊噪音夹带语料干扰项，考去噪提炼主诉求（#240 新增 10 题）。",
+    "- symptom_to_term：零词面重叠的口语现象描述，考口语现象向书面术语映射（#240 新增 10 题）。",
+    "- jargon_cross_lang：中英混杂的工程与运维缩写问法，考跨语种术语归一化（#240 新增 8 题）。",
+    "- implicit_constraint：绕弯询问例外、免责、互斥与口径区分，考保留隐含限定与否定约束（#240 新增 6 题）。",
+    "- multi_entity_compare：多型号/多策略横向对比，每题 3 个独立金标单元（#245 新增 8 题）。",
+    "- cross_doc_compound：跨 3–4 篇文档的真实复合咨询，每题 3–4 个独立金标单元（#245 新增 10 题）。",
+    "- multi_symptom_triage：并发多错误码/多值班告警联合排障，每题 2–3 个独立金标单元（#245 新增 6 题）。",
+    "- cross_doc_policy_chain：跨政策文档的规则边界串联问答，每题 2–3 个独立金标单元（#245 新增 6 题）。",
+    "共 20 种题型；k=5：P@5 / R@5 / MRR / R@1 / full_hit@5 都在这个预算下算。",
+    "✅ 已修（#62）：切块策略改细之后，一个 heading_path 下会有整表片 + 行级片、",
+    "或超长节按窗口切成多片；标注本来就是按节写的，脚本现在把这些片全部解析为相关，",
+    "0 片仍当场 SystemExit。离线守卫：tests/test_eval_label_resolution.py。"
+  ],
+  "k": 5,
+  "questions": [
+    {
+      "id": "q01",
+      "type": "exact_code",
+      "query": "E1024 是什么错误，要怎么处理",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（一）",
+          "start": 14,
+          "end": 303
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（二）",
+          "start": 305,
+          "end": 600
+        }
+      ],
+      "note": "精确编号题。标题里没有编号（编号只在正文），所以向量只能靠正文里那串字去分辨 E1024 与 E1025——而两节正文 90% 相同。"
+    },
+    {
+      "id": "q02",
+      "type": "exact_code",
+      "query": "E1025 是什么意思",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（二）",
+          "start": 305,
+          "end": 600
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（一）",
+          "start": 14,
+          "end": 303
+        }
+      ],
+      "note": "陷阱对的另一半：问 E1025 时看会不会把 E1024 排第一。exact_hit@1 就是为这一题设的。"
+    },
+    {
+      "id": "q03",
+      "type": "exact_code",
+      "query": "E3106 这个错误码代表什么",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 回调与签名类错误（一）",
+          "start": 3649,
+          "end": 3839
+        }
+      ],
+      "note": "精确编号题，编号族不同（E3xxx），且同族还有五个极易混淆的签名类错误。"
+    },
+    {
+      "id": "q04",
+      "type": "exact_code",
+      "query": "E2048 是什么错误",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 配额与限流类错误（一）",
+          "start": 2441,
+          "end": 2661
+        }
+      ],
+      "note": "精确编号题。同族六节都在讲配额，向量很难只凭语义把「分钟级」那节挑出来。"
+    },
+    {
+      "id": "q05",
+      "type": "exact_code",
+      "query": "W0001 要不要紧",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 存储与介质类告警（一）",
+          "start": 4795,
+          "end": 4967
+        }
+      ],
+      "note": "编号族换成 W 开头，且问句是「要不要紧」这种非标准问法；考编号仍是检索键。"
+    },
+    {
+      "id": "q06",
+      "type": "model_number",
+      "query": "XR-2000 Pro 有几个千兆网口",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "note": "型号题。XR-2000 是 XR-2000 Pro 的前缀，召回标准款规格就是答错（4 个 vs 6 个）。"
+    },
+    {
+      "id": "q07",
+      "type": "model_number",
+      "query": "XR-2100 支持万兆光口吗",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（机架款）",
+          "start": 447,
+          "end": 662
+        }
+      ],
+      "note": "型号题。三款里只有机架款有万兆光口，考「后缀差异改变答案」。"
+    },
+    {
+      "id": "q08",
+      "type": "model_number",
+      "query": "XR-2000 最多能带多少终端",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "note": "型号题的反向陷阱：不能因为问句里出现 XR-2000 就召回 Pro 那一节（64 vs 256）。"
+    },
+    {
+      "id": "q09",
+      "type": "colloquial",
+      "query": "被限速了怎么办",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 配额与限流类错误（一）",
+          "start": 2441,
+          "end": 2661
+        }
+      ],
+      "note": "口语题。文档写「限流」，问句说「限速」；目标节正文里写明了「现场口语常称限速」这个映射。"
+    },
+    {
+      "id": "q10",
+      "type": "colloquial",
+      "query": "背调一般问哪些问题",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 人员背景审查",
+          "start": 3144,
+          "end": 3349
+        }
+      ],
+      "note": "口语 + 简称：语料里只写「背景调查」，从不出现「背调」。关键词一路必漏，语义一路应当能补。"
+    },
+    {
+      "id": "q11",
+      "type": "colloquial",
+      "query": "设备一到晚上就掉线是怎么回事",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 夜间批量掉线复盘",
+          "start": 920,
+          "end": 1085
+        }
+      ],
+      "note": "口语题，且答案在运维库而不是支持库：考「用户描述」到「运维术语（夜间批量掉线）」的跨库语义跳跃。"
+    },
+    {
+      "id": "q12",
+      "type": "synonym",
+      "query": "退钱多久能到账",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款到账时间",
+          "start": 495,
+          "end": 663
+        }
+      ],
+      "note": "同义词题。语料写「退款」，问句用「退钱」；同篇还有「押金退还」（1 个工作日）作为真实竞争者。"
+    },
+    {
+      "id": "q13",
+      "type": "synonym",
+      "query": "退货之后怎么申请退还货款",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款申请入口",
+          "start": 665,
+          "end": 812
+        }
+      ],
+      "note": "同义词题。问句用「退还货款」，文档标题是「退款申请入口」；计费文档里的「退费申请流程」是另一条线（退到余额），是刻意设置的干扰项。"
+    },
+    {
+      "id": "q14",
+      "type": "synonym",
+      "query": "到货后不满意，货款能不能退",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款适用范围",
+          "start": 13,
+          "end": 171
+        }
+      ],
+      "note": "同义词题。问句用「货款」，文档写「退款」；计费文档里的「退费」是另一条线（退到余额），是刻意设置的干扰项。"
+    },
+    {
+      "id": "q15",
+      "type": "synonym",
+      "query": "机器坏了，想直接换一台",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 换货流程",
+          "start": 2269,
+          "end": 2415
+        }
+      ],
+      "note": "同义词 + 口语。语料写「换货」，问句说「换一台」；同篇还有维修、以旧换新两节作为竞争者。"
+    },
+    {
+      "id": "q16",
+      "type": "cross_section",
+      "query": "证书过期了要做哪些步骤，会中断业务吗",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（一）",
+          "start": 14,
+          "end": 303
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 证书轮换操作步骤",
+          "start": 761,
+          "end": 918
+        }
+      ],
+      "note": "跨章节：现象与入口在错误码节，四步流程与「不重启平台入口」在运维手册。两节都要进 top-5。"
+    },
+    {
+      "id": "q17",
+      "type": "cross_section",
+      "query": "XR-2000 Pro 的电源适配器能和 XR-2000 通用吗",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        },
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 配件兼容性（一）",
+          "start": 2746,
+          "end": 2915
+        }
+      ],
+      "note": "跨章节：Pro 规格节说明「唯一不能互换的是电源适配器」，配件兼容节给出通用规则。两节都要进 top-5。"
+    },
+    {
+      "id": "q18",
+      "type": "cross_section",
+      "query": "P1 故障的响应时限是多少，超时找谁",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 告警分级与响应时限",
+          "start": 150,
+          "end": 310
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 升级与通报路径",
+          "start": 312,
+          "end": 478
+        }
+      ],
+      "note": "跨章节：时限在一节、升级对象与动作在另一节。只召回其中一节算部分命中。"
+    },
+    {
+      "id": "q19",
+      "type": "cross_section",
+      "query": "退款要几天，从哪个入口申请",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款到账时间",
+          "start": 495,
+          "end": 663
+        },
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款申请入口",
+          "start": 665,
+          "end": 812
+        }
+      ],
+      "note": "跨章节：时限与入口在相邻两节，且同篇还有「审核时限」「押金退还」两个时间数字作为干扰。"
+    },
+    {
+      "id": "q20",
+      "type": "absent",
+      "query": "E8888 是什么错误",
+      "relevant": [],
+      "note": "库里确实没有的编号题。考「会不会按编号相似度硬凑一个错误码」——向量永远返回最近的 k 条，这是纯向量的结构性误召。"
+    },
+    {
+      "id": "q21",
+      "type": "absent",
+      "query": "量子加密通道怎么配置",
+      "relevant": [],
+      "note": "库里确实没有的主题（且全库不出现「量子」二字）。考被语义相近的「加密 / 通道」拉走的误召。"
+    },
+    {
+      "id": "q22",
+      "type": "absent",
+      "query": "设备支持卫星回传吗",
+      "relevant": [],
+      "note": "库里确实没有的主题（全库不出现「卫星」）。与 q21 一起构成 absent 组的两个方向：编号型与语义型。"
+    },
+    {
+      "id": "q23",
+      "type": "rare_token",
+      "query": "PRJ-4K7T2M 是做什么的",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 内部专项计划（一）",
+          "start": 2824,
+          "end": 2987
+        }
+      ],
+      "note": "罕见词盲区：PRJ-4K7T2M 是嵌入模型没见过的随机串，语义上没有任何线索，只能靠字面。"
+    },
+    {
+      "id": "q24",
+      "type": "rare_token",
+      "query": "PRJ-9QX8B3 的验收标准是什么",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 内部专项计划（二）",
+          "start": 2989,
+          "end": 3142
+        }
+      ],
+      "note": "罕见词盲区的对照题：两个随机串只差几个字符，且两节结构相似（目标 / 验收标准）。"
+    },
+    {
+      "id": "q25",
+      "type": "rare_token",
+      "query": "sha256:9f2a4c7d61b8e05f3d7a2c9e4b6f18d0 是哪一批固件的有效基准",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 固件签名核对（一）",
+          "start": 3701,
+          "end": 4028
+        }
+      ],
+      "trap": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 固件签名核对（二）",
+          "start": 4030,
+          "end": 4357
+        }
+      ],
+      "note": "纯哈希串。两片正文逐字相同、只有摘要不同——这是「向量分不开的是内容近邻，不是标识符本身」的直接实验：内容一模一样时向量只能靠那串没见过的十六进制，而它恰好是嵌入模型最没把握的东西。"
+    },
+    {
+      "id": "q26",
+      "type": "rare_token",
+      "query": "隐患-2026-0417-A 的整改期限是几天",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 隐患整改编号规则",
+          "start": 4568,
+          "end": 4795
+        }
+      ],
+      "note": "中文与字母数字混排、中间带连字符的编号。IK 会把「隐患-2026-0417-A」切成两段（隐患 / 2026-0417-a），所以关键词一路要么命中整串、要么只命中「隐患」——后者是典型的单常见词噪声，正好考 minimum_should_match。"
+    },
+    {
+      "id": "q27",
+      "type": "noise_robust",
+      "query": "E1026 是什么错误，怎么处理",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（三）",
+          "start": 602,
+          "end": 906
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（二）",
+          "start": 305,
+          "end": 600
+        }
+      ],
+      "note": "同族八节正文 90% 相同，靠 certificate name mismatch 这串字分辨。"
+    },
+    {
+      "id": "q28",
+      "type": "noise_robust",
+      "query": "E1027 报 unable to get local issuer certificate 是怎么回事",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（四）",
+          "start": 908,
+          "end": 1215
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（一）",
+          "start": 14,
+          "end": 303
+        }
+      ],
+      "note": "缺中间证书。与「证书过期」语义接近，容易串到（一）。"
+    },
+    {
+      "id": "q29",
+      "type": "noise_robust",
+      "query": "E1040 证书链太长超出固件解析上限怎么解决",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（六）",
+          "start": 1527,
+          "end": 1823
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（四）",
+          "start": 908,
+          "end": 1215
+        }
+      ],
+      "note": "「链太长」与「链不完整」是相反方向，考细分。"
+    },
+    {
+      "id": "q30",
+      "type": "noise_robust",
+      "query": "E1041 签名算法不支持",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（七）",
+          "start": 1825,
+          "end": 2132
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（五）",
+          "start": 1217,
+          "end": 1525
+        }
+      ],
+      "note": "处置是先升级固件，不是续期——与同族其它节的最简答案不同。"
+    },
+    {
+      "id": "q31",
+      "type": "noise_robust",
+      "query": "E1048 证书串号与资产台账不一致",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（八）",
+          "start": 2134,
+          "end": 2439
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（一）",
+          "start": 14,
+          "end": 303
+        }
+      ],
+      "note": "末位章节，与首节距离最远，考长文档内的精确命中。"
+    },
+    {
+      "id": "q32",
+      "type": "noise_robust",
+      "query": "E2049 同一台设备并发会话数超限",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 配额与限流类错误（二）",
+          "start": 2663,
+          "end": 2860
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 配额与限流类错误（一）",
+          "start": 2441,
+          "end": 2661
+        }
+      ],
+      "note": "限流族六节结构一致只有编号与结论不同。"
+    },
+    {
+      "id": "q33",
+      "type": "noise_robust",
+      "query": "E2051 当日累计调用量用尽每日上限",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 配额与限流类错误（四）",
+          "start": 3054,
+          "end": 3247
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 配额与限流类错误（一）",
+          "start": 2441,
+          "end": 2661
+        }
+      ],
+      "note": "「每日上限」与「分钟级限流」结论不同（查重复投递 vs 加退避）。"
+    },
+    {
+      "id": "q34",
+      "type": "noise_robust",
+      "query": "E2053 多租户共享池被别的租户吃满",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 配额与限流类错误（六）",
+          "start": 3448,
+          "end": 3647
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 配额与限流类错误（五）",
+          "start": 3249,
+          "end": 3446
+        }
+      ],
+      "note": "结论是申请独立配额，与同族「加退避」不同。"
+    },
+    {
+      "id": "q35",
+      "type": "counterfactual",
+      "query": "上一代的主力机型是哪个型号",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "note": "三款章节都以「面向…」开头，只有标准款自称「上一代主力机型」。"
+    },
+    {
+      "id": "q36",
+      "type": "counterfactual",
+      "query": "增强款与标准款外观一致吗，内部差在哪",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "note": "「外观一致但内部不同」只在增强款一节写明。"
+    },
+    {
+      "id": "q37",
+      "type": "counterfactual",
+      "query": "机架款的万兆光口出厂带光模块吗",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（机架款）",
+          "start": 447,
+          "end": 662
+        }
+      ],
+      "trap": [
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 端口定义",
+          "start": 303,
+          "end": 435
+        }
+      ],
+      "note": "答案是「另配、不附带」，考否定细节而非型号参数本身。"
+    },
+    {
+      "id": "q38",
+      "type": "counterfactual",
+      "query": "维修过的设备保修期是从头算还是沿用原来的",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 保修范围",
+          "start": 2816,
+          "end": 2951
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 换货流程",
+          "start": 2269,
+          "end": 2415
+        }
+      ],
+      "note": "同一节里三条规则并列：整机新算、换货重新算、维修沿用原期。"
+    },
+    {
+      "id": "q39",
+      "type": "table_lookup",
+      "query": "标准款整机转发吞吐大概多少",
+      "relevant": [
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 性能指标（一）吞吐",
+          "start": 2567,
+          "end": 2709
+        }
+      ],
+      "note": "900 Mbps。同节还有开启 VPN / QoS 的衰减比例。"
+    },
+    {
+      "id": "q40",
+      "type": "table_lookup",
+      "query": "增强款的会话表容量是多少条",
+      "relevant": [
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 性能指标（二）并发会话",
+          "start": 2711,
+          "end": 2847
+        }
+      ],
+      "note": "10 万条。三款容量在同一句里并列，考能否定位到增强款那一档。"
+    },
+    {
+      "id": "q41",
+      "type": "table_lookup",
+      "query": "会话老化时间默认多少秒",
+      "relevant": [
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 性能指标（二）并发会话",
+          "start": 2711,
+          "end": 2847
+        }
+      ],
+      "note": "300 秒，且 TCP 与 UDP 分别计时。"
+    },
+    {
+      "id": "q42",
+      "type": "table_lookup",
+      "query": "标准款整机尺寸和重量是多少",
+      "relevant": [
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 尺寸与重量（标准款）",
+          "start": 724,
+          "end": 853
+        }
+      ],
+      "note": "160×110×30 毫米、420 克；与机架款一节同构。"
+    },
+    {
+      "id": "q43",
+      "type": "table_lookup",
+      "query": "审计日志要留存多久",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 日志留存",
+          "start": 948,
+          "end": 1071
+        }
+      ],
+      "note": "12 个月。同节并列访问日志 6 个月、调试日志 7 天，考第几档。"
+    },
+    {
+      "id": "q44",
+      "type": "table_lookup",
+      "query": "变更审批记录保存多长时间",
+      "relevant": [
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 变更审批",
+          "start": 268,
+          "end": 377
+        }
+      ],
+      "note": "12 个月，与审计日志的 12 个月数字相同但归属不同文档。"
+    },
+    {
+      "id": "q45",
+      "type": "table_lookup",
+      "query": "P2 告警的响应时限是多少",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 告警分级与响应时限",
+          "start": 150,
+          "end": 310
+        }
+      ],
+      "note": "30 分钟。P1 是 15 分钟，两级并列。"
+    },
+    {
+      "id": "q46",
+      "type": "negative_scope",
+      "query": "哪些配件绝对不能跨型号混用",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 配件兼容性（一）",
+          "start": 2746,
+          "end": 2915
+        }
+      ],
+      "note": "三条规则里只有电源适配器不能混用，网线与壁挂件反而通用。"
+    },
+    {
+      "id": "q47",
+      "type": "negative_scope",
+      "query": "备份链路不承载哪类业务",
+      "relevant": [
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 蜂窝与备份链路",
+          "start": 2155,
+          "end": 2284
+        }
+      ],
+      "note": "答案是「视频类大流量业务」，同节只说承载管理与关键业务。"
+    },
+    {
+      "id": "q48",
+      "type": "negative_scope",
+      "query": "保修不覆盖哪些情况",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 保修范围",
+          "start": 2816,
+          "end": 2951
+        }
+      ],
+      "note": "进水、跌落、私自拆机、电压误接四项排除。"
+    },
+    {
+      "id": "q49",
+      "type": "negative_scope",
+      "query": "哪一级变更不需要主管审批",
+      "relevant": [
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 变更分级",
+          "start": 135,
+          "end": 266
+        }
+      ],
+      "note": "三级由值班确认、四级自助；一二级才要审批。"
+    },
+    {
+      "id": "q50",
+      "type": "synonym",
+      "query": "钱什么时候能退回来",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款到账时间",
+          "start": 495,
+          "end": 663
+        }
+      ],
+      "note": "「退回来」对「到账」，且要区分到账从执行日算而非申请日。"
+    },
+    {
+      "id": "q51",
+      "type": "synonym",
+      "query": "机器坏了想寄回去修，要走什么流程",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 维修流程",
+          "start": 2417,
+          "end": 2555
+        }
+      ],
+      "note": "「寄回去修」对「寄修」，前置动作是导出配置并解绑。"
+    },
+    {
+      "id": "q52",
+      "type": "synonym",
+      "query": "押金怎么拿回来",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 押金退还",
+          "start": 1241,
+          "end": 1367
+        }
+      ],
+      "note": "押金退还不走退款审核队列，由资产部门处理。"
+    },
+    {
+      "id": "q53",
+      "type": "synonym",
+      "query": "旧机器能抵钱换新的吗",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 以旧换新",
+          "start": 2557,
+          "end": 2685
+        }
+      ],
+      "note": "「抵钱」对「估价抵扣」，且不产生现金退款。"
+    },
+    {
+      "id": "q54",
+      "type": "colloquial",
+      "query": "磁盘快满了怎么救急",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 磁盘写满应急处置",
+          "start": 1087,
+          "end": 1232
+        }
+      ],
+      "note": "「救急」对「应急处置」，且要点是先清导出文件与滚动日志。"
+    },
+    {
+      "id": "q55",
+      "type": "colloquial",
+      "query": "上线要不要两个人一起看",
+      "relevant": [
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 变更分级",
+          "start": 135,
+          "end": 266
+        }
+      ],
+      "note": "答案是「一级变更需双人复核」，需要把口语映射到变更分级。"
+    },
+    {
+      "id": "q56",
+      "type": "colloquial",
+      "query": "队列堆住了怎么办",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 消息队列积压",
+          "start": 3030,
+          "end": 3145
+        }
+      ],
+      "note": "先分容量问题还是消费者问题，且不能清空队列。"
+    },
+    {
+      "id": "q57",
+      "type": "colloquial",
+      "query": "缓存突然不生效了数据库快扛不住",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 缓存击穿与降级",
+          "start": 3147,
+          "end": 3267
+        }
+      ],
+      "note": "「不生效 + 数据库压力」指向缓存击穿，要分热点键过期与实例故障。"
+    },
+    {
+      "id": "q58",
+      "type": "cross_section",
+      "query": "平台密钥多久轮换一次，轮换时要注意什么",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 密钥轮换",
+          "start": 296,
+          "end": 432
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 证书轮换操作步骤",
+          "start": 761,
+          "end": 918
+        }
+      ],
+      "note": "周期在安全文档、操作与灰度比例在值班手册，两节都要。"
+    },
+    {
+      "id": "q59",
+      "type": "cross_section",
+      "query": "退款一直没到账该怎么查",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款到账时间",
+          "start": 495,
+          "end": 663
+        },
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款到账异常排查",
+          "start": 3500,
+          "end": 3646
+        }
+      ],
+      "note": "先说承诺时效，再说四步排查，同一文档两节。"
+    },
+    {
+      "id": "q60",
+      "type": "cross_section",
+      "query": "变更窗口是什么时候，窗口结束前要做什么",
+      "relevant": [
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 变更窗口",
+          "start": 625,
+          "end": 742
+        },
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 变更后验证",
+          "start": 2228,
+          "end": 2338
+        }
+      ],
+      "note": "窗口时间与验证三层分别在两节。"
+    },
+    {
+      "id": "q61",
+      "type": "cross_section",
+      "query": "设备成片离线怎么排查，什么时候要升级",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 设备离线批量排查",
+          "start": 1968,
+          "end": 2118
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 升级与通报路径",
+          "start": 312,
+          "end": 478
+        }
+      ],
+      "note": "排查顺序与升级阈值分属两节。"
+    },
+    {
+      "id": "q62",
+      "type": "absent",
+      "query": "支持刷脸支付吗",
+      "relevant": [],
+      "note": "语料没有支付方式相关章节，答案不存在。"
+    },
+    {
+      "id": "q63",
+      "type": "absent",
+      "query": "有没有手机 App 可以管理设备",
+      "relevant": [],
+      "note": "只有管理后台与工单入口，没有任何 App 相关内容。"
+    },
+    {
+      "id": "q64",
+      "type": "absent",
+      "query": "能开香港公司的发票吗",
+      "relevant": [],
+      "note": "发票章节只讲普票与专票，跨境章节讲形式发票但不涉及香港开票。"
+    },
+    {
+      "id": "q65",
+      "type": "rare_token",
+      "query": "sha256:3b7e1f9d24c8a6e0b5f7c1d9e3a80642 是哪批固件的核对基准",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 固件签名核对（二）",
+          "start": 4030,
+          "end": 4357
+        }
+      ],
+      "trap": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 固件签名核对（一）",
+          "start": 3701,
+          "end": 4028
+        }
+      ],
+      "note": "与（一）的 sha256:9f2a… 只差前缀，考长串精确匹配。"
+    },
+    {
+      "id": "q66",
+      "type": "rare_token",
+      "query": "PRJ-9QX8B3 的验收标准是什么",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 内部专项计划（二）",
+          "start": 2989,
+          "end": 3142
+        }
+      ],
+      "trap": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 内部专项计划（一）",
+          "start": 2824,
+          "end": 2987
+        }
+      ],
+      "note": "与 PRJ-4K7T2M 编号形状一致，靠字母数字区分。"
+    },
+    {
+      "id": "q67",
+      "type": "model_number",
+      "query": "XR-2100 最大能接多少终端",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（机架款）",
+          "start": 447,
+          "end": 662
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "note": "512 台。与 XR-2000 / XR-2000 Pro 的 64 / 256 并列。"
+    },
+    {
+      "id": "q68",
+      "type": "model_number",
+      "query": "XR-2000 的内存多大",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "note": "2 GB。增强款 4 GB、机架款 16 GB。"
+    },
+    {
+      "id": "q69",
+      "type": "model_number",
+      "query": "哪一款支持 Wi-Fi 6",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "note": "标准款只有 Wi-Fi 5；考「哪个型号具备」而不是「参数是多少」。"
+    },
+    {
+      "id": "q70",
+      "type": "table_lookup",
+      "query": "每月账单是哪天出账的",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 计费周期",
+          "start": 144,
+          "end": 271
+        }
+      ],
+      "note": "次月 3 日。同节还有出账后 5 个工作日内扣款。"
+    },
+    {
+      "id": "q71",
+      "type": "table_lookup",
+      "query": "发票在付款完成后几天内开具",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 发票开具时限",
+          "start": 1563,
+          "end": 1668
+        }
+      ],
+      "note": "5 个工作日。与「出账后 5 个工作日扣款」是同一数字、不同含义。"
+    },
+    {
+      "id": "q72",
+      "type": "negative_scope",
+      "query": "抵扣券可以叠加使用吗",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 抵扣券使用",
+          "start": 1214,
+          "end": 1331
+        }
+      ],
+      "note": "不找零、不兑现、不叠加，单笔只能用一张。"
+    },
+    {
+      "id": "q73",
+      "type": "synonym",
+      "query": "退回来的钱能取现吗",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 退费申请流程",
+          "start": 948,
+          "end": 1074
+        }
+      ],
+      "note": "「取现」对「提现」，退费只进账户余额，提现要单独申请。"
+    },
+    {
+      "id": "q74",
+      "type": "colloquial",
+      "query": "欠钱了会马上给停掉吗",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 欠费与停机",
+          "start": 1784,
+          "end": 1913
+        }
+      ],
+      "note": "账单到期后 7 天标欠费、欠费后 3 天停机、停机保留 15 天，三个数字要分清。"
+    },
+    {
+      "id": "q75",
+      "type": "noise_robust",
+      "query": "退费和退款到底有什么区别",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 退费与退款的区别",
+          "start": 1076,
+          "end": 1212
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款到账时间",
+          "start": 495,
+          "end": 663
+        }
+      ],
+      "note": "退费进余额、退款回原渠道；两个词在语料里高频混用，专设一节辨析。"
+    },
+    {
+      "id": "q76",
+      "type": "counterfactual",
+      "query": "升配和降配分别什么时候生效",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 套餐变更",
+          "start": 550,
+          "end": 672
+        }
+      ],
+      "note": "升配即时生效补差价，降配下个周期生效且当期不退——同一节里两个相反规则。"
+    },
+    {
+      "id": "q77",
+      "type": "cross_section",
+      "query": "觉得账单金额算错了，怎么申诉、多久内要提",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 计费争议",
+          "start": 2240,
+          "end": 2360
+        },
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 账单出账时间",
+          "start": 2496,
+          "end": 2614
+        }
+      ],
+      "note": "争议时限与出账时间分属两节，缺一节就答不全。"
+    },
+    {
+      "id": "q78",
+      "type": "table_lookup",
+      "query": "机架款 XR-2100 的指导价是多少",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 整机指导价",
+          "start": 12,
+          "end": 324
+        }
+      ],
+      "note": "9600 元。三款指导价在同一张表里，且都有套装价干扰。"
+    },
+    {
+      "id": "q79",
+      "type": "table_lookup",
+      "query": "万兆光模块多少钱一个",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 配件价格",
+          "start": 423,
+          "end": 710
+        }
+      ],
+      "note": "1180 元。同表还有千兆光模块 320 元，是两个不同配件。"
+    },
+    {
+      "id": "q80",
+      "type": "noise_robust",
+      "query": "一次订 60 台能打几折",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 阶梯折扣",
+          "start": 797,
+          "end": 997
+        }
+      ],
+      "note": "9 折。阶梯表五档相邻，60 台落在 50-199 档，容易串到相邻档。"
+    },
+    {
+      "id": "q81",
+      "type": "negative_scope",
+      "query": "阶梯折扣能和促销价一起用吗",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 阶梯折扣",
+          "start": 797,
+          "end": 997
+        }
+      ],
+      "note": "互斥，系统自动取更优的一种。"
+    },
+    {
+      "id": "q82",
+      "type": "table_lookup",
+      "query": "企业版的月度可用性承诺是多少",
+      "relevant": [
+        {
+          "document": "sla_terms",
+          "heading_path": "服务等级协议条款 > 可用性承诺",
+          "start": 159,
+          "end": 302
+        }
+      ],
+      "note": "99.9%。四档并列，且赔偿比例与档位一一对应。"
+    },
+    {
+      "id": "q83",
+      "type": "noise_robust",
+      "query": "计划内维护算不算不可用时长",
+      "relevant": [
+        {
+          "document": "sla_terms",
+          "heading_path": "服务等级协议条款 > 常见争议",
+          "start": 1196,
+          "end": 1366
+        }
+      ],
+      "trap": [
+        {
+          "document": "sla_terms",
+          "heading_path": "服务等级协议条款 > 可用性承诺",
+          "start": 159,
+          "end": 302
+        }
+      ],
+      "note": "判据是「有没有提前 48 小时通知」，不是维护本身。这条只写在争议一节。"
+    },
+    {
+      "id": "q84",
+      "type": "negative_scope",
+      "query": "哪些情况不计入不可用时长",
+      "relevant": [
+        {
+          "document": "sla_terms",
+          "heading_path": "服务等级协议条款 > 免责情形",
+          "start": 901,
+          "end": 1042
+        }
+      ],
+      "note": "六类免责情形，与「可用性承诺」一节的排除项互补。"
+    },
+    {
+      "id": "q85",
+      "type": "colloquial",
+      "query": "密码忘了进不去管理页面怎么办",
+      "relevant": [
+        {
+          "document": "faq_short",
+          "heading_path": "高频问答速查 > 设备与网络",
+          "start": 539,
+          "end": 719
+        }
+      ],
+      "note": "FAQ 每节五问，问题都短，考「短问句在长文档里怎么被召回」。"
+    },
+    {
+      "id": "q86",
+      "type": "synonym",
+      "query": "货到了再付钱行不行",
+      "relevant": [
+        {
+          "document": "faq_short",
+          "heading_path": "高频问答速查 > 下单与发货",
+          "start": 10,
+          "end": 182
+        }
+      ],
+      "note": "「货到再付钱」对「货到付款」，且答案是「对公可申请、个人不支持」。"
+    },
+    {
+      "id": "q87",
+      "type": "table_lookup",
+      "query": "3 月 14 日那次故障峰值掉了多少台设备",
+      "relevant": [
+        {
+          "document": "incident_report",
+          "heading_path": "故障复盘报告 > 影响范围",
+          "start": 472,
+          "end": 632
+        }
+      ],
+      "note": "2300 台、占 18%。与摘要里的「约 2300 台」呼应，需区分峰值与总数。"
+    },
+    {
+      "id": "q88",
+      "type": "cross_section",
+      "query": "会话配额隔离什么时候完成、谁负责",
+      "relevant": [
+        {
+          "document": "incident_report",
+          "heading_path": "故障复盘报告 > 改进项与负责人",
+          "start": 1044,
+          "end": 1314
+        },
+        {
+          "document": "incident_report",
+          "heading_path": "故障复盘报告 > 根因分析",
+          "start": 634,
+          "end": 857
+        }
+      ],
+      "note": "改进项在表格里、动机在根因一节，两节合起来才是完整答案。"
+    },
+    {
+      "id": "q89",
+      "type": "counterfactual",
+      "query": "上次同类事件为什么没能防住这次故障",
+      "relevant": [
+        {
+          "document": "incident_report",
+          "heading_path": "故障复盘报告 > 根因分析",
+          "start": 634,
+          "end": 857
+        }
+      ],
+      "trap": [
+        {
+          "document": "incident_report",
+          "heading_path": "故障复盘报告 > 事件摘要",
+          "start": 10,
+          "end": 180
+        }
+      ],
+      "note": "根因一节点明「只做了临时扩容、没有形成机制」，是本次复发的直接教训。"
+    },
+    {
+      "id": "q90",
+      "type": "counterfactual",
+      "query": "双机热备的快速切换是哪个版本开始有的",
+      "relevant": [
+        {
+          "document": "release_notes",
+          "heading_path": "版本发布说明 > v5.1.0（上一版）",
+          "start": 414,
+          "end": 604
+        }
+      ],
+      "trap": [
+        {
+          "document": "release_notes",
+          "heading_path": "版本发布说明 > v5.2.0（当前版本）",
+          "start": 201,
+          "end": 412
+        }
+      ],
+      "note": "v5.1.0。当前版是 v5.2.0，容易答成「当前版本」。"
+    },
+    {
+      "id": "q91",
+      "type": "negative_scope",
+      "query": "标准款支持双机热备吗",
+      "relevant": [
+        {
+          "document": "release_notes",
+          "heading_path": "版本发布说明 > v5.1.0（上一版）",
+          "start": 414,
+          "end": 604
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "note": "明确写「标准款在 5.1.0 之后仍然不支持」，与「整机规格」一节互证。"
+    },
+    {
+      "id": "q92",
+      "type": "noise_robust",
+      "query": "默认会话老化时间在 5.2.0 改成多少了",
+      "relevant": [
+        {
+          "document": "release_notes",
+          "heading_path": "版本发布说明 > v5.2.0（当前版本）",
+          "start": 201,
+          "end": 412
+        }
+      ],
+      "trap": [
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 性能指标（二）并发会话",
+          "start": 2711,
+          "end": 2847
+        }
+      ],
+      "note": "240 秒。product_spec 里写的是默认 300 秒，两处数字不同——考「哪个是最新的」。"
+    },
+    {
+      "id": "q93",
+      "type": "counterfactual",
+      "query": "从 v4.x 能直接升到 v5.x 吗",
+      "relevant": [
+        {
+          "document": "release_notes",
+          "heading_path": "版本发布说明 > 升级路径与兼容性",
+          "start": 997,
+          "end": 1174
+        }
+      ],
+      "trap": [
+        {
+          "document": "release_notes",
+          "heading_path": "版本发布说明 > v4.x 与 v5.x 的差异",
+          "start": 710,
+          "end": 901
+        }
+      ],
+      "note": "不能，必须先升 v5.0.0 过渡版本；且跨大版本升级会清空自定义配置。"
+    },
+    {
+      "id": "q94",
+      "type": "table_lookup",
+      "query": "平台只读账号由谁审批",
+      "relevant": [
+        {
+          "document": "onboarding",
+          "heading_path": "新员工入职与权限指引 > 账号开通清单",
+          "start": 161,
+          "end": 403
+        }
+      ],
+      "note": "团队负责人。六项账号的审批人各不相同，只有第 1 项无需审批。"
+    },
+    {
+      "id": "q95",
+      "type": "negative_scope",
+      "query": "实习期能申请可写权限吗",
+      "relevant": [
+        {
+          "document": "onboarding",
+          "heading_path": "新员工入职与权限指引 > 常见问题",
+          "start": 898,
+          "end": 1091
+        }
+      ],
+      "note": "不能，实习期只能拿只读。这条只在 FAQ 一节里。"
+    },
+    {
+      "id": "q96",
+      "type": "cross_section",
+      "query": "转正考核要过哪几项",
+      "relevant": [
+        {
+          "document": "onboarding",
+          "heading_path": "新员工入职与权限指引 > 转正与考核",
+          "start": 1093,
+          "end": 1222
+        },
+        {
+          "document": "onboarding",
+          "heading_path": "新员工入职与权限指引 > 权限申请流程",
+          "start": 469,
+          "end": 690
+        }
+      ],
+      "note": "考核三项在考核节，而「独立完成标准变更」需要可写权限，两者相关。"
+    },
+    {
+      "id": "q97",
+      "type": "counterfactual",
+      "query": "证书台账最后由哪个系统作为主维护",
+      "relevant": [
+        {
+          "document": "meeting_minutes",
+          "heading_path": "架构评审会议纪要 > 议题一：证书台账合并",
+          "start": 166,
+          "end": 426
+        }
+      ],
+      "note": "资产系统为主、安全组补丁留痕。节内有争议过程，结论在段末。"
+    },
+    {
+      "id": "q98",
+      "type": "negative_scope",
+      "query": "调试日志的留存时间延长了吗",
+      "relevant": [
+        {
+          "document": "meeting_minutes",
+          "heading_path": "架构评审会议纪要 > 议题二：日志留存策略调整",
+          "start": 428,
+          "end": 673
+        }
+      ],
+      "trap": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 日志留存",
+          "start": 948,
+          "end": 1071
+        }
+      ],
+      "note": "没有延长，仍是 7 天；改为新增脱敏摘要入工单。"
+    },
+    {
+      "id": "q99",
+      "type": "table_lookup",
+      "query": "会话隔离复现验证的决议编号和期限",
+      "relevant": [
+        {
+          "document": "meeting_minutes",
+          "heading_path": "架构评审会议纪要 > 决议汇总",
+          "start": 910,
+          "end": 1140
+        }
+      ],
+      "note": "R3、4 月 23 日。四条决议编号相邻，考编号与内容的对应。"
+    },
+    {
+      "id": "q100",
+      "type": "false_premise",
+      "query": "E1024 会让设备反复重启，要怎么修",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 常见误配（一）",
+          "start": 5057,
+          "end": 5207
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（一）",
+          "start": 14,
+          "end": 303
+        }
+      ],
+      "note": "假前提：E1024 是证书过期，不会导致重启；反复重启是电源适配器错配。"
+    },
+    {
+      "id": "q101",
+      "type": "false_premise",
+      "query": "标准款怎么配置双机热备",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "note": "假前提：标准款不支持双机热备，硬件上没有同步接口。"
+    },
+    {
+      "id": "q102",
+      "type": "false_premise",
+      "query": "机架款怎么用壁挂件装在墙上",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 配件兼容性（一）",
+          "start": 2746,
+          "end": 2915
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 壁挂与桌面安装",
+          "start": 1892,
+          "end": 2040
+        }
+      ],
+      "note": "假前提：机架款是 1U 上柜，不需要也不支持壁挂件。"
+    },
+    {
+      "id": "q103",
+      "type": "false_premise",
+      "query": "标准款的万兆光口要配哪种光模块",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（机架款）",
+          "start": 447,
+          "end": 662
+        }
+      ],
+      "note": "假前提：标准款只有千兆网口，没有万兆光口。"
+    },
+    {
+      "id": "q104",
+      "type": "cross_section",
+      "query": "退款和退费分别退到哪里去",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 退费与退款的区别",
+          "start": 1076,
+          "end": 1212
+        },
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款到账时间",
+          "start": 495,
+          "end": 663
+        }
+      ],
+      "note": "跨两篇文档：退费进余额在计费文档，退款回原渠道在售后文档。"
+    },
+    {
+      "id": "q105",
+      "type": "cross_section",
+      "query": "固件升级要走变更流程吗，值班期间要盯什么",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 固件升级值班要求",
+          "start": 2522,
+          "end": 2651
+        },
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 变更分级",
+          "start": 135,
+          "end": 266
+        }
+      ],
+      "note": "值班手册说「升级由变更流程驱动」，变更规范给分级；跨两篇文档。"
+    },
+    {
+      "id": "q106",
+      "type": "cross_section",
+      "query": "万兆光模块的价格和选型要求分别在哪里看",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 配件价格",
+          "start": 423,
+          "end": 710
+        },
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（机架款）",
+          "start": 447,
+          "end": 662
+        }
+      ],
+      "note": "价格在价格表、必须与端口速率匹配的约束在型号指南；跨两篇文档。"
+    },
+    {
+      "id": "q107",
+      "type": "cross_section",
+      "query": "会话配额隔离这件事在哪些材料里被提到",
+      "relevant": [
+        {
+          "document": "incident_report",
+          "heading_path": "故障复盘报告 > 改进项与负责人",
+          "start": 1044,
+          "end": 1314
+        },
+        {
+          "document": "meeting_minutes",
+          "heading_path": "架构评审会议纪要 > 议题三：会话配额隔离的验证",
+          "start": 675,
+          "end": 908
+        }
+      ],
+      "note": "复盘报告给整改项，会议纪要给验证方式；同一件事分散在两篇文档。"
+    },
+    {
+      "id": "q108",
+      "type": "colloquial",
+      "query": "上门装设备之前要先去看什么",
+      "relevant": [
+        {
+          "document": "deploy_guide",
+          "heading_path": "部署实施指南 > 现场勘查与方案确认",
+          "start": 10,
+          "end": 157
+        }
+      ],
+      "note": "长章节（967 字）。一节的四块内容（位置/拓扑/供电/时间窗）都在同一段长文里。"
+    },
+    {
+      "id": "q109",
+      "type": "noise_robust",
+      "query": "网线布完之后怎么确认链路没问题",
+      "relevant": [
+        {
+          "document": "deploy_guide",
+          "heading_path": "部署实施指南 > 综合布线与链路测试",
+          "start": 1058,
+          "end": 1158
+        }
+      ],
+      "note": "长章节（968 字）。三步测试法散在三段里，且前面还有一大段「先测通再固定」。"
+    },
+    {
+      "id": "q110",
+      "type": "negative_scope",
+      "query": "机架款上架时哪些做法会导致过热",
+      "relevant": [
+        {
+          "document": "deploy_guide",
+          "heading_path": "部署实施指南 > 设备上架与供电接入 > 上架形态",
+          "start": 2140,
+          "end": 2556
+        }
+      ],
+      "note": "长章节（974 字）。答案是若干个「不要」散布在全节各处。（h3 边界生效后重标：过热问题集中在「型号与位置匹配」与「机架安装」两个 h4 里，二者都在上架形态下）"
+    },
+    {
+      "id": "q111",
+      "type": "cross_section",
+      "query": "配置下发之后要分几层验证，验收报告写什么",
+      "relevant": [
+        {
+          "document": "deploy_guide",
+          "heading_path": "部署实施指南 > 配置下发与验收",
+          "start": 3204,
+          "end": 3291
+        }
+      ],
+      "note": "长章节（923 字）。三层验证与验收报告都在同一节，但隔着好几段。"
+    },
+    {
+      "id": "q112",
+      "type": "counterfactual",
+      "query": "为什么故障总是凌晨发生、白天自己就好了",
+      "relevant": [
+        {
+          "document": "troubleshoot_deep",
+          "heading_path": "深度排障案例集 > 案例一：证书链断裂导致的批量离线 > 现象与初查",
+          "start": 32,
+          "end": 258
+        }
+      ],
+      "note": "长章节（975 字）。「缓存 12 小时」这个解释埋在第三段，前半段全是排查过程。（h3 边界生效后重标：「凌晨集中离线、次日营业前自动恢复」是该案例的现象描述，不是排查过程）"
+    },
+    {
+      "id": "q113",
+      "type": "noise_robust",
+      "query": "会话表快满了，先做什么再做什么",
+      "relevant": [
+        {
+          "document": "troubleshoot_deep",
+          "heading_path": "深度排障案例集 > 案例二：会话表打满引发的连锁掉线 > 处置与改进",
+          "start": 1681,
+          "end": 1960
+        }
+      ],
+      "note": "长章节（892 字）。止血与根因处置分属两段，中间隔着一大段排查叙述。（h3 边界生效后重标：「先做什么再做什么」对应处置分两步：止血调高配额、根因打散集中任务）"
+    },
+    {
+      "id": "q114",
+      "type": "synonym",
+      "query": "设备显示在线但数据传不上去",
+      "relevant": [
+        {
+          "document": "troubleshoot_deep",
+          "heading_path": "深度排障案例集 > 案例三：上行拥塞造成的伪故障 > 现象与初查",
+          "start": 2123,
+          "end": 2201
+        }
+      ],
+      "note": "长章节（670 字）。「传不上去」对「上行拥塞」，且答案强调「在线不等于可用」。（h1–h3 硬边界口径：h4 不渗入 heading_path，路径停在 h3）"
+    },
+    {
+      "id": "q115",
+      "type": "counterfactual",
+      "query": "断电恢复后一批设备签名校验失败是什么原因",
+      "relevant": [
+        {
+          "document": "troubleshoot_deep",
+          "heading_path": "深度排障案例集 > 案例四：时间偏移引发的签名失效 > 排查与定位",
+          "start": 2956,
+          "end": 3268
+        }
+      ],
+      "note": "长章节（788 字）。死锁链条（时间错→签名失败→注册失败→拿不到 NTP）是本节核心。（h3 边界生效后重标：「断电恢复 + 签名校验失败」的因果是差异对比得出的：设备时间是出厂默认值）"
+    },
+    {
+      "id": "q116",
+      "type": "table_lookup",
+      "query": "请求签名的时间戳允许多少秒偏差",
+      "relevant": [
+        {
+          "document": "integration_api",
+          "heading_path": "接口对接与鉴权说明 > 鉴权方式与签名算法 > 签名计算",
+          "start": 343,
+          "end": 1000
+        }
+      ],
+      "note": "长章节（1085 字）。±300 秒这个数字夹在五个签名细节中间，前后都是文字。（h3 边界生效后重标：时间戳偏差窗口写在「待签字符串」下的时间戳小节里，属签名计算）"
+    },
+    {
+      "id": "q117",
+      "type": "noise_robust",
+      "query": "回调失败了会重试几次，间隔多久",
+      "relevant": [
+        {
+          "document": "integration_api",
+          "heading_path": "接口对接与鉴权说明 > 回调通知与重试策略 > 超时与重试",
+          "start": 1457,
+          "end": 1911
+        }
+      ],
+      "note": "长章节（982 字）。七次退避的完整序列写在段落里，不是表格。（h3 边界生效后重标：重试次数与退避间隔在重试序列小节，属超时与重试）"
+    },
+    {
+      "id": "q118",
+      "type": "negative_scope",
+      "query": "哪些错误码重试也没有意义",
+      "relevant": [
+        {
+          "document": "integration_api",
+          "heading_path": "接口对接与鉴权说明 > 错误码分层与排查路径 > 错误处理约定",
+          "start": 4113,
+          "end": 4389
+        }
+      ],
+      "note": "长章节（1017 字）。答案在最后一段，列举了「不能一刀切重试」的四类。（h3 边界生效后重标：「哪些错误码重试没有意义」是重试分类的内容，在错误处理约定下）"
+    },
+    {
+      "id": "q119",
+      "type": "cross_section",
+      "query": "密钥多久轮换、宽限期多久、没切完会怎样",
+      "relevant": [
+        {
+          "document": "integration_api",
+          "heading_path": "接口对接与鉴权说明 > 鉴权方式与签名算法 > 密钥轮换",
+          "start": 1012,
+          "end": 1185
+        }
+      ],
+      "note": "长章节（1085 字）。三个数字在最后一整段，前面讲的全是签名算法。（h1–h3 硬边界口径：h4 不渗入 heading_path，路径停在 h3）"
+    },
+    {
+      "id": "q120",
+      "type": "model_number",
+      "query": "XR-2000 出厂配置几个千兆网口",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "note": "4 个。增强款 6 个、机架款 8 个，三款并列在同一类章节。"
+    },
+    {
+      "id": "q121",
+      "type": "model_number",
+      "query": "XR-2000 Pro 是几核处理器",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "note": "8 核。标准款 4 核、机架款 16 核。"
+    },
+    {
+      "id": "q122",
+      "type": "model_number",
+      "query": "XR-2100 的内存有多大",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（机架款）",
+          "start": 447,
+          "end": 662
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "note": "16 GB。与「XR-2000 内存 2 GB」是同一类问法、不同档位。"
+    },
+    {
+      "id": "q123",
+      "type": "model_number",
+      "query": "XR-2000 Pro 的存储容量是多少",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "note": "32 GB eMMC。标准款 8 GB eMMC、机架款 128 GB SSD。"
+    },
+    {
+      "id": "q124",
+      "type": "model_number",
+      "query": "XR-2100 用的是 eMMC 还是 SSD",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（机架款）",
+          "start": 447,
+          "end": 662
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "note": "128 GB SSD。这是三款里唯一用 SSD 的，另两款都是 eMMC。"
+    },
+    {
+      "id": "q125",
+      "type": "model_number",
+      "query": "XR-2000 Pro 的整机功耗大约多少瓦",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        }
+      ],
+      "trap": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "note": "约 24 瓦。标准款 12 瓦、机架款 65 瓦；且必须用随机的 24 瓦适配器。"
+    },
+    {
+      "id": "q126",
+      "type": "model_number",
+      "query": "XR-2000 出厂固件是哪个大版本",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        }
+      ],
+      "trap": [
+        {
+          "document": "release_notes",
+          "heading_path": "版本发布说明 > v5.2.0（当前版本）",
+          "start": 201,
+          "end": 412
+        }
+      ],
+      "note": "3.x。增强款 4.x、机架款 5.x——与 release_notes 里的 v5.x 是两套编号，易混。"
+    },
+    {
+      "id": "q127",
+      "type": "model_number",
+      "query": "XR-1800 还能买到吗",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 整机指导价",
+          "start": 12,
+          "end": 324
+        }
+      ],
+      "note": "停产机型，只对老客户开放。这道题的答案在价格表而不是型号指南。"
+    },
+    {
+      "id": "q128",
+      "type": "model_number",
+      "query": "XR-2000 套装里包含哪些配件",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 整机指导价",
+          "start": 12,
+          "end": 324
+        }
+      ],
+      "trap": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 配件价格",
+          "start": 423,
+          "end": 710
+        }
+      ],
+      "note": "标准款 + 壁挂件 + 网线。同表还有增强款套装，价格不同。"
+    },
+    {
+      "id": "q129",
+      "type": "synonym",
+      "query": "创建好的知识库还能改切块大小吗",
+      "relevant": [
+        {
+          "document": "api_reference",
+          "heading_path": "对外接口参考 > 知识库接口 > 创建知识库",
+          "start": 1991,
+          "end": 2198
+        }
+      ],
+      "note": "路径 2 段。答案是「能改，但只对之后上传的文档生效」，存量不重切。（h3 边界生效后重标：「创建后还能不能改」写在创建知识库的请求说明里）"
+    },
+    {
+      "id": "q130",
+      "type": "negative_scope",
+      "query": "健康检查接口会不会顺带检查数据库",
+      "relevant": [
+        {
+          "document": "api_reference",
+          "heading_path": "对外接口参考 > 健康检查接口 > 健康检查",
+          "start": 2374,
+          "end": 2571
+        }
+      ],
+      "note": "路径 3 段。答案是「不会，只查进程存活」，依赖检查另有接口。"
+    },
+    {
+      "id": "q131",
+      "type": "colloquial",
+      "query": "线上跑的到底是哪个版本",
+      "relevant": [
+        {
+          "document": "api_reference",
+          "heading_path": "对外接口参考 > 版本查询接口 > 版本",
+          "start": 2592,
+          "end": 2792
+        }
+      ],
+      "note": "h1>h2>h3 下包含 #### 请求子节，按 h1–h3 硬边界口径路径停在 h3。"
+    },
+    {
+      "id": "q132",
+      "type": "noise_robust",
+      "query": "业务出错时 HTTP 状态码是多少",
+      "relevant": [
+        {
+          "document": "api_reference",
+          "heading_path": "对外接口参考 > 通用约定 > 错误返回格式",
+          "start": 2803,
+          "end": 2907
+        }
+      ],
+      "note": "路径 2 段。答案是统一 200，错误放在 code 字段，与直觉相反。（h3 边界生效后重标：业务错误一律 HTTP 200 的约定写在错误返回格式小节）"
+    },
+    {
+      "id": "q133",
+      "type": "counterfactual",
+      "query": "RRF 的 k 值可以按业务调吗",
+      "relevant": [
+        {
+          "document": "config_reference",
+          "heading_path": "配置项参考手册 > 检索服务配置 > 融合参数",
+          "start": 692,
+          "end": 866
+        }
+      ],
+      "note": "路径 2 段。答案是写死 60、不开放配置，要改必须出新 ADR。（h3 边界生效后重标：RRF 的 k 固定 60、不开放配置，写在融合参数小节）"
+    },
+    {
+      "id": "q134",
+      "type": "negative_scope",
+      "query": "OCR 和索引任务放同一个队列有什么问题",
+      "relevant": [
+        {
+          "document": "config_reference",
+          "heading_path": "配置项参考手册 > 异步任务配置 > Celery",
+          "start": 1143,
+          "end": 1408
+        }
+      ],
+      "note": "路径 2 段。答案是 OCR 耗时长会吃满并发，索引任务被拖住。（h3 边界生效后重标：「OCR 吃满索引并发」写在 Celery 的并发与队列小节，不在 OCR 小节）"
+    },
+    {
+      "id": "q135",
+      "type": "table_lookup",
+      "query": "调试日志保留多长时间",
+      "relevant": [
+        {
+          "document": "config_reference",
+          "heading_path": "配置项参考手册 > 观测配置 > 日志",
+          "start": 1654,
+          "end": 1823
+        }
+      ],
+      "note": "路径 2 段。7 天，与审计日志 12 个月、访问日志 6 个月并列。（h3 边界生效后重标：调试日志留存 7 天写在日志的级别与格式小节）"
+    },
+    {
+      "id": "q136",
+      "type": "noise_robust",
+      "query": "哪些配置改了不生效也不报错",
+      "relevant": [
+        {
+          "document": "config_reference",
+          "heading_path": "配置项参考手册 > 常见配置错误 > 静默失效的配置",
+          "start": 1974,
+          "end": 2146
+        }
+      ],
+      "note": "路径 3 段。四项静默失效集中在一节里，是这份文档最容易踩的坑。"
+    },
+    {
+      "id": "q137",
+      "type": "counterfactual",
+      "query": "重排超时会返回错误吗",
+      "relevant": [
+        {
+          "document": "config_reference",
+          "heading_path": "配置项参考手册 > 检索服务配置 > 重排",
+          "start": 868,
+          "end": 1130
+        }
+      ],
+      "note": "路径 2 段。答案是「不报错，丢掉重排结果并标记 degraded」。（h3 边界生效后重标：「重排超时不返回错误而是降级」写在重排的超时后的行为小节）"
+    },
+    {
+      "id": "q138",
+      "type": "noisy_context",
+      "query": "你好，我们上个月华东门店退租了两台增强款设备，顺便想说前阵子那笔订单的发票红冲还没走完、另一台机器前两天也报过 E1024 已经续期好了，现在我最急的是之前租设备交的押金，机器寄回去验收合格之后大概要几个工作日能退回来？",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 押金退还",
+          "start": 1241,
+          "end": 1367
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂发票红冲、E1024 证书续期、增强款设备等真实语料干扰项，核心诉求是设备押金验收合格后的退还时限（1 个工作日）。"
+    },
+    {
+      "id": "q139",
+      "type": "noisy_context",
+      "query": "值班群里刚聊完昨晚那次磁盘 90% 告警和季度故障复盘，我本来排了明晚十点的灰度发布，结果业务负责人刚在群里发通知说马上要进季度结算了。像这种特殊时期如果线上真出了必须立刻止血的紧急变更，到底需要哪两个人审批签字才能放行？",
+      "relevant": [
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 变更冻结期",
+          "start": 2114,
+          "end": 2226
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂磁盘 90% 告警、故障复盘、灰度发布等干扰项，核心诉求是变更冻结期内紧急变更的双签审批人（业务负责人与值班主管）。"
+    },
+    {
+      "id": "q140",
+      "type": "noisy_context",
+      "query": "财务同事昨天刚帮我们提交了发票抬头变更，顺带也在整理各子账号的分账明细和抵扣券抵扣情况，刚才发现主账号因为财务打款晚了几天已经停机了。如果我现在立刻把账单欠款和违约金全结清，平台大概多久能帮我们把服务恢复起来？",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 欠费恢复",
+          "start": 1915,
+          "end": 2029
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂发票抬头变更、子账号分账、抵扣券等干扰项，核心诉求是结清欠费后服务恢复时长（30 分钟内）。"
+    },
+    {
+      "id": "q141",
+      "type": "noisy_context",
+      "query": "我们安全组这周正忙着准备年度等保测评和第三方渗透测试报告，顺便还要给研发安排安全编码复训和钓鱼演练，结果刚才邮箱突然收到一位外部白帽子发来的高危漏洞报告。按规定安全团队收到外部报送的漏洞后，多久必须确认收到、几天内给出初步结论？",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 漏洞披露",
+          "start": 1566,
+          "end": 1679
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂等保测评、渗透测试、安全编码复训与钓鱼演练干扰项，核心诉求是外部漏洞披露的确认与初步结论时限（24 小时 / 7 个工作日）。"
+    },
+    {
+      "id": "q142",
+      "type": "noisy_context",
+      "query": "客服你好，我们这单货到之后拆箱发现有一台根本没法开机，已经拍了视频提交换货申请，顺便问一句那张满减优惠券后面应该也会退吧？不过我现在最想先确认的是，这种因为质量问题退换货寄来寄去的快递费到底是谁掏，散客能不能直接发到付？",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 运费承担",
+          "start": 2126,
+          "end": 2267
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂换货申请、满减优惠券返还等干扰项，核心诉求是质量问题退换货运费承担与散客到付规则。"
+    },
+    {
+      "id": "q143",
+      "type": "noisy_context",
+      "query": "导师你好，我上周刚入职把域账号、内网 VPN 和工单系统都开通好了，也跟着看了一次变更观察，下个月准备转岗去另一个业务组。听说权限不会跟着岗位自动调整，那我转岗之后原来手里这些生产环境权限还能保留几天，到期不重申会怎样？",
+      "relevant": [
+        {
+          "document": "onboarding",
+          "heading_path": "新员工入职与权限指引 > 权限申请流程",
+          "start": 469,
+          "end": 690
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂入职账号开通清单与第一周变更观察干扰项，核心诉求是转岗后原权限保留期限（30 天，逾期回收）。"
+    },
+    {
+      "id": "q144",
+      "type": "noisy_context",
+      "query": "商务经理你好，我们之前咨询过 50 台 XR-2000 Pro 套装的阶梯折扣和上门安装含布线费用，也确认了满 5000 包邮。上个月 1 号你们给我们发过一份正式盖章报价单，因为内部审批拖到现在还没走完，这份正式报价单的有效期是几个自然日？",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 报价有效期",
+          "start": 1705,
+          "end": 1848
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂 XR-2000 Pro 套装、阶梯折扣、上门安装与包邮等干扰项，核心诉求是正式报价单有效期（15 个自然日）。"
+    },
+    {
+      "id": "q145",
+      "type": "noisy_context",
+      "query": "项目经理你好，这家新开门店上周已经做完现场勘查、六类线布线测试和设备上架，昨晚我们把三个 VLAN 和移动支付 QoS 策略模板都下发完了，三层连通性验证也全过。接下来进入上线后的观察期，文档建议观察期最少要留满多少小时？",
+      "relevant": [
+        {
+          "document": "deploy_guide",
+          "heading_path": "部署实施指南 > 配置下发与验收 > 验收",
+          "start": 3796,
+          "end": 4215
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂现场勘查、布线测试、VLAN 与 QoS 配置干扰项，核心诉求是验收通过后的观察期时长（不少于 72 小时）。"
+    },
+    {
+      "id": "q146",
+      "type": "noisy_context",
+      "query": "刚接夜班看了下监控面板，ES 集群目前是绿的、数据库连接数和消息队列积压也都正常，磁盘水位刚清到 75%，唯一奇怪的是巡检发现每天定时跑的备份任务昨天和今天连续两天都报错失败了，业务倒是没受影响，这种情况按值班规范应该定成几级故障处理？",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 备份任务巡检",
+          "start": 2653,
+          "end": 2774
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂 ES 集群、数据库连接数、消息队列积压、磁盘水位等高词频监控干扰项，核心诉求是备份任务连续两天失败的处置级别（按 P2 处理）。"
+    },
+    {
+      "id": "q147",
+      "type": "noisy_context",
+      "query": "现场运维同事刚开箱装完一台 XR-2000 Pro，核对了 24 瓦电源适配器和壁挂件都没拿错，现在想把机器侧面插着的本地日志存储卡直接拔下来拷贝日志，顺便问一下这台机器的存储卡槽最大支持多大容量，能不能不点卸载直接热插拔？",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 配件兼容性（三）",
+          "start": 3061,
+          "end": 3227
+        }
+      ],
+      "note": "改写专项（noisy_context）。夹杂 XR-2000 Pro、24 瓦电源适配器、壁挂件等干扰项，核心诉求是 TF 卡槽最大容量（128 GB）与热插拔前需先卸载的规则。"
+    },
+    {
+      "id": "q148",
+      "type": "symptom_to_term",
+      "query": "盒子看着还能正常跑业务，但我在后台改了半天设置一点保存重启就全变回老样子了，像是里面芯片锁死写不进去东西，这该咋弄？",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 存储与介质类告警（五）",
+          "start": 5493,
+          "end": 5662
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象零词面命中 W0005 / 存储芯片只读保护 / 配置变更不保存，需术语化改写。"
+    },
+    {
+      "id": "q149",
+      "type": "symptom_to_term",
+      "query": "门店新领的机器通上电以后每隔一会就自己黑屏重来一遍，翻遍记录也找不到半条报错，是不是插头插串了？",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 常见误配（一）",
+          "start": 5057,
+          "end": 5207
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象描述「标准款适配器误插增强款导致反复重启且无错误码」，零词面重叠。"
+    },
+    {
+      "id": "q150",
+      "type": "symptom_to_term",
+      "query": "每次网络稍微卡一下，我们这边把刚才那包原封不动再发一遍就必被对方拦下来，头一回发的时候明明好好的，这是踩了什么坑？",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 回调与签名类错误（三）",
+          "start": 4035,
+          "end": 4225
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象描述「网络抖动重试时原样重发导致随机串重复 / E3108 重放拒绝」，零词面重叠。"
+    },
+    {
+      "id": "q151",
+      "type": "symptom_to_term",
+      "query": "后台关系库压力一瞬间飙上天，前面那层加速内存几乎全打空了，值班时候先排查啥再怎么顶住？",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 缓存击穿与降级",
+          "start": 3147,
+          "end": 3267
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象描述「缓存击穿导致数据库 QPS 突增、命中率骤降及降级处置」，零词面重叠。"
+    },
+    {
+      "id": "q152",
+      "type": "symptom_to_term",
+      "query": "线上访问量明明跟平时差不多，可后台挂着占坑不干活的通道越攒越多马上把库挤爆了，直接把上限调大行不行？",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 数据库连接数告警",
+          "start": 2776,
+          "end": 2901
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象描述「数据库连接泄漏（空闲连接持续增加）与禁止盲目调大连接数上限」，零词面重叠。"
+    },
+    {
+      "id": "q153",
+      "type": "symptom_to_term",
+      "query": "店里装好的终端连外网刷网页都挺顺，可在总控后台死活显不出它在线，听说是外面还隔了一层路由转地址把回信给扔了，怎么破？",
+      "relevant": [
+        {
+          "document": "deploy_guide",
+          "heading_path": "部署实施指南 > 现场勘查与方案确认 > 场地与安装形态",
+          "start": 159,
+          "end": 919
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象描述「经过上级 NAT 导致注册回包被丢、设备能上网但平台不可见」，零词面重叠。"
+    },
+    {
+      "id": "q154",
+      "type": "symptom_to_term",
+      "query": "门店一到饭点人多起来，顾客手机明明能瞧见 Wi-Fi 满格却死活登不进去，有的连上了也打不开网页，怎么看是不是盒子带不动了？",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 终端容量与性能",
+          "start": 3560,
+          "end": 3734
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象描述「超出同时在线终端上限认证失败与 NAT 会话表满导致无法上网」，需映射到终端容量与性能。"
+    },
+    {
+      "id": "q155",
+      "type": "symptom_to_term",
+      "query": "办公室里用无线的电脑隔几秒卡顿一下还老断网，怀疑隔壁偷偷架了小路由器跟咱们抢频段，运维应该按啥步骤调？",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 无线干扰处置",
+          "start": 2393,
+          "end": 2520
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象描述「私接接入点与同频无线干扰导致的时延抖动与掉线处置」，零词面重叠。"
+    },
+    {
+      "id": "q156",
+      "type": "symptom_to_term",
+      "query": "我在云端后台推了一份新参数，页面明明打钩说送过去了，可现场那台机器压根没照新规则跑，这到底是怎么一回事？",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 设备状态类提示（四）",
+          "start": 7282,
+          "end": 7473
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象描述「W0103 配置在设备侧校验失败自动回滚（平台显示已下发但设备行为未变）」，零词面重叠。"
+    },
+    {
+      "id": "q157",
+      "type": "symptom_to_term",
+      "query": "对方业务系统说咱们这边漏推消息了，好些单子石沉大海压根没收到，或者隔了老半天才蹦出来一条陈年老通知，去哪儿捞回来补发？",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 回调与签名类错误（六）",
+          "start": 4605,
+          "end": 4793
+        }
+      ],
+      "note": "改写专项（symptom_to_term）。口语现象描述「E3120 推送重试次数耗尽后事件滞留补偿队列待人工巡检补推」，零词面重叠。"
+    },
+    {
+      "id": "q158",
+      "type": "jargon_cross_lang",
+      "query": "webhook retry 最多触发几次、backoff 间隔怎么算？consumer 侧做 idempotency 应该用哪个 key？",
+      "relevant": [
+        {
+          "document": "integration_api",
+          "heading_path": "接口对接与鉴权说明 > 回调通知与重试策略 > 超时与重试",
+          "start": 1457,
+          "end": 1911
+        }
+      ],
+      "note": "改写专项（jargon_cross_lang）。中英混杂缩写（webhook retry / backoff / idempotency），目标为回调通知 7 次指数退避与 event_id 幂等键。"
+    },
+    {
+      "id": "q159",
+      "type": "jargon_cross_lang",
+      "query": "生产环境做 TLS cert rotate 的 canary rollout 比例怎么分批，期间需要 restart gateway 吗？",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 证书轮换操作步骤",
+          "start": 761,
+          "end": 918
+        }
+      ],
+      "note": "改写专项（jargon_cross_lang）。中英混杂缩写（TLS cert rotate / canary rollout / restart gateway），目标为证书轮换灰度 5%→50%→全量且不重启平台入口。"
+    },
+    {
+      "id": "q160",
+      "type": "jargon_cross_lang",
+      "query": "线上频繁触发 API rate limit 429，怎么区分真实 traffic spike 和 retry storm？提额 quota 需要准备什么材料？",
+      "relevant": [
+        {
+          "document": "integration_api",
+          "heading_path": "接口对接与鉴权说明 > 限流规则与配额管理 > 排查与调优",
+          "start": 2761,
+          "end": 3276
+        }
+      ],
+      "note": "改写专项（jargon_cross_lang）。中英混杂缩写（rate limit 429 / traffic spike / retry storm / quota），目标为限流排查与提额三项材料。"
+    },
+    {
+      "id": "q161",
+      "type": "jargon_cross_lang",
+      "query": "客户硬件走 RMA 寄回时用不用连 adapter 一起寄？换完新机后 CMDB 资产台账要同步改什么？",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 返修与备件",
+          "start": 4915,
+          "end": 5055
+        }
+      ],
+      "note": "改写专项（jargon_cross_lang）。中英混杂缩写（RMA / adapter / CMDB），目标为返修需整机与适配器同寄、换机后同步更新证书与串号台账。"
+    },
+    {
+      "id": "q162",
+      "type": "jargon_cross_lang",
+      "query": "做 blue-green deploy 切完流量后旧环境 standby 要保留多久？如果带 DB schema change 有什么限制？",
+      "relevant": [
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 蓝绿发布",
+          "start": 879,
+          "end": 1002
+        }
+      ],
+      "note": "改写专项（jargon_cross_lang）。中英混杂缩写（blue-green deploy / standby / DB schema change），目标为蓝绿发布旧环境保留 24 小时及表结构变更兼容性要求。"
+    },
+    {
+      "id": "q163",
+      "type": "jargon_cross_lang",
+      "query": "platform key 和 tenant API key rotation 的周期各是多久？轮换期间 dual-key grace period 怎么过渡？",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 密钥轮换",
+          "start": 296,
+          "end": 432
+        }
+      ],
+      "note": "改写专项（jargon_cross_lang）。中英混杂缩写（API key rotation / dual-key grace period），目标为平台 12 个月 / 租户 6 个月轮换与双密钥宽限期策略。"
+    },
+    {
+      "id": "q164",
+      "type": "jargon_cross_lang",
+      "query": "新同学 onboarding 第一周能拿 prod write permission 或排 on-call 吗？Day 1 到 Day 7 分别安排什么？",
+      "relevant": [
+        {
+          "document": "onboarding",
+          "heading_path": "新员工入职与权限指引 > 入职第一周",
+          "start": 14,
+          "end": 159
+        }
+      ],
+      "note": "改写专项（jargon_cross_lang）。中英混杂缩写（onboarding / prod write permission / on-call），目标为入职第一周安排与不授予生产写权限、不排独立值班。"
+    },
+    {
+      "id": "q165",
+      "type": "jargon_cross_lang",
+      "query": "线上出 P1 事故需要立刻做 emergency rollback 或 hotfix 止血，能先执行后补 approval 吗？最晚多久补完变更单？",
+      "relevant": [
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 紧急变更",
+          "start": 505,
+          "end": 623
+        }
+      ],
+      "note": "改写专项（jargon_cross_lang）。中英混杂缩写（emergency rollback / hotfix / approval），目标为紧急变更可先执行后补审批且 24 小时内补齐记录。"
+    },
+    {
+      "id": "q166",
+      "type": "implicit_constraint",
+      "query": "客户那边因为自己改坏配置加上欠费停机导致系统用不了，现在拿着 SLA 协议过来要求按月费赔钱，咱们有哪些情况可以不算违约不赔？",
+      "relevant": [
+        {
+          "document": "sla_terms",
+          "heading_path": "服务等级协议条款 > 免责情形",
+          "start": 901,
+          "end": 1042
+        }
+      ],
+      "note": "改写专项（implicit_constraint）。绕弯询问 SLA 不算违约的免责情形，避免落入泛泛的可用性承诺或赔偿流程章节。"
+    },
+    {
+      "id": "q167",
+      "type": "implicit_constraint",
+      "query": "客户买了服务不想要了，坚持要求直接打回原银行卡而不是留在平台账户里抵扣，而且还想同一单两边一起提，政策上这两条路有什么硬区分？",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 退费与退款的区别",
+          "start": 1076,
+          "end": 1212
+        }
+      ],
+      "note": "改写专项（implicit_constraint）。间接询问退费（退余额）与退款（退原渠道）的口径区别及同一订单互斥规则。"
+    },
+    {
+      "id": "q168",
+      "type": "implicit_constraint",
+      "query": "海外客户一笔单子买了五台机器，现在只想退其中两台，还要求按现在汇率补差价，这种境外订单在拆分退和汇损上有什么硬限制？",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 跨境退款",
+          "start": 3786,
+          "end": 3898
+        }
+      ],
+      "note": "改写专项（implicit_constraint）。间接询问跨境订单不支持部分退款（只能整单退）及汇率损失由客户承担的例外限制。"
+    },
+    {
+      "id": "q169",
+      "type": "implicit_constraint",
+      "query": "客户机器刚修好拿回去没半年，以为跟换新机一样质保期能重头算两年，而且之前还自己拧开外壳看过里面，这些情况保修到底包不包、期限怎么算？",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 保修范围",
+          "start": 2816,
+          "end": 2951
+        }
+      ],
+      "note": "改写专项（implicit_constraint）。间接询问保修免责（私自拆机不保）以及维修沿用原保修期 vs 换货重新计算的区分。"
+    },
+    {
+      "id": "q170",
+      "type": "implicit_constraint",
+      "query": "客户这个月分三次零散下了十几台机器，现在要求把几张单子凑在一起算批量 95 折，还要同时叠加上周的限时促销价，这两件事到底行不行？",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 折扣计算规则",
+          "start": 999,
+          "end": 1079
+        }
+      ],
+      "note": "改写专项（implicit_constraint）。间接询问阶梯折扣不累计跨订单数量及与促销价互斥只取更优的限定规则。"
+    },
+    {
+      "id": "q171",
+      "type": "implicit_constraint",
+      "query": "昨晚按计划做系统升级确实让客户业务中断了半小时，但我们已经提前两天发过公告了，客户还是咬定影响业务就算 SLA 不可用，到底按什么标准判定？",
+      "relevant": [
+        {
+          "document": "sla_terms",
+          "heading_path": "服务等级协议条款 > 常见争议",
+          "start": 1196,
+          "end": 1366
+        }
+      ],
+      "note": "改写专项（implicit_constraint）。间接询问计划内维护是否计入不可用争议的判定标准（是否提前 48 小时通知，而非是否影响业务）。"
+    },
+    {
+      "id": "q172",
+      "type": "multi_entity_compare",
+      "query": "我们要给不同规模的门店和园区机房选型，请横向对比 XR-2000 标准款、XR-2000 Pro 增强款和 XR-2100 机架款三款在售机型的网口数量、处理器内存与适用场景。",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（标准款）",
+          "start": 13,
+          "end": 216
+        },
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（增强款）",
+          "start": 218,
+          "end": 445
+        },
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 整机规格（机架款）",
+          "start": 447,
+          "end": 662
+        }
+      ],
+      "note": "多要点复合（multi_entity_compare）。横向对比三款在售主力机型的整机规格，3 个独立章节各对应一款机型。"
+    },
+    {
+      "id": "q173",
+      "type": "multi_entity_compare",
+      "query": "配电施工前要核对三款机型的供电方案，请分别说明标准款、增强款和机架款的电源规格、典型与峰值功耗以及冗余或混用注意事项。",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 电源与功耗（标准款）",
+          "start": 1055,
+          "end": 1224
+        },
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 电源与功耗（增强款）",
+          "start": 1226,
+          "end": 1400
+        },
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 电源与功耗（机架款）",
+          "start": 1402,
+          "end": 1564
+        }
+      ],
+      "note": "多要点复合（multi_entity_compare）。横向对比三款机型的电源规格、功耗与供电要求，覆盖 3 个分机型供电章节。"
+    },
+    {
+      "id": "q174",
+      "type": "multi_entity_compare",
+      "query": "仓库准备批量开箱验货，标准款、增强款和机架款三款机器原厂包装箱里各自标配了哪些配件，哪些属于不含在箱内的选配件？",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 包装清单（标准款）",
+          "start": 4223,
+          "end": 4355
+        },
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 包装清单（增强款）",
+          "start": 4357,
+          "end": 4486
+        },
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 包装清单（机架款）",
+          "start": 4488,
+          "end": 4612
+        }
+      ],
+      "note": "多要点复合（multi_entity_compare）。横向对比三款机型的原厂包装清单及不含配件。"
+    },
+    {
+      "id": "q175",
+      "type": "multi_entity_compare",
+      "query": "新分支做网络容量评估时，标准款、增强款和机架款在转发吞吐、并发会话表容量，以及开启 QoS 或 VPN 后的转发时延这三个性能维度上分别表现如何？",
+      "relevant": [
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 性能指标（一）吞吐",
+          "start": 2567,
+          "end": 2709
+        },
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 性能指标（二）并发会话",
+          "start": 2711,
+          "end": 2847
+        },
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 性能指标（三）时延",
+          "start": 2849,
+          "end": 2986
+        }
+      ],
+      "note": "多要点复合（multi_entity_compare）。横向对比吞吐、并发会话与时延三项性能规格指标。"
+    },
+    {
+      "id": "q176",
+      "type": "multi_entity_compare",
+      "query": "核心服务马上要做大版本上线，我们在评估发布与兜底方案，请对比灰度发布、蓝绿发布两种策略的切换与限制，并说明回滚策略必须写清哪些要素。",
+      "relevant": [
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 灰度发布",
+          "start": 744,
+          "end": 877
+        },
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 蓝绿发布",
+          "start": 879,
+          "end": 1002
+        },
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 回滚策略",
+          "start": 1004,
+          "end": 1128
+        }
+      ],
+      "note": "多要点复合（multi_entity_compare）。横向对比灰度发布、蓝绿发布与回滚策略三个变更规范章节。"
+    },
+    {
+      "id": "q177",
+      "type": "multi_entity_compare",
+      "query": "客户在纠结选按量计费还是包年包月，也担心后面业务量变化需要调整配置，请对比按量计费、包年包月的计费规则，以及升配、降配和换套餐分别是怎么生效和折算的。",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 按量计费",
+          "start": 273,
+          "end": 408
+        },
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 包年包月",
+          "start": 410,
+          "end": 548
+        },
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 套餐变更",
+          "start": 550,
+          "end": 672
+        }
+      ],
+      "note": "多要点复合（multi_entity_compare）。横向对比按量计费、包年包月与套餐变更三种计费与调整规则。"
+    },
+    {
+      "id": "q178",
+      "type": "multi_entity_compare",
+      "query": "大客户同时问到到货损坏、保修期内故障和存量老机型替换三种情况，请对比换货、寄修和以旧换新三条售后路径各自的适用条件、流程和费用结算规则。",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 换货流程",
+          "start": 2269,
+          "end": 2415
+        },
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 维修流程",
+          "start": 2417,
+          "end": 2555
+        },
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 以旧换新",
+          "start": 2557,
+          "end": 2685
+        }
+      ],
+      "note": "多要点复合（multi_entity_compare）。横向对比换货流程、维修流程与以旧换新三条硬件售后路径。"
+    },
+    {
+      "id": "q179",
+      "type": "multi_entity_compare",
+      "query": "给连锁门店设计隔离与总部互联方案时，需要同时用上 VLAN、QoS 和 VPN，请分别说明这三项网络功能的容量上限、支持模式以及关键配置注意点。",
+      "relevant": [
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 网络功能（二）VLAN",
+          "start": 1412,
+          "end": 1566
+        },
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 网络功能（三）QoS",
+          "start": 1568,
+          "end": 1698
+        },
+        {
+          "document": "product_spec",
+          "heading_path": "产品规格说明书 > 网络功能（四）VPN",
+          "start": 1700,
+          "end": 1829
+        }
+      ],
+      "note": "多要点复合（multi_entity_compare）。横向对比 VLAN、QoS 与 VPN 三项网络功能规格与限制。"
+    },
+    {
+      "id": "q180",
+      "type": "cross_doc_compound",
+      "query": "新开一家中型门店准备采购并上线 XR-2000 Pro，请一次性说明三件事：单台整机指导价是多少、它的 Wi-Fi 6 无线规格与终端并发上限是多少、以及配置下发后现场验收要过哪三层验证？",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 整机指导价",
+          "start": 12,
+          "end": 324
+        },
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 无线规格（增强款）",
+          "start": 2242,
+          "end": 2448
+        },
+        {
+          "document": "deploy_guide",
+          "heading_path": "部署实施指南 > 配置下发与验收 > 验收",
+          "start": 3796,
+          "end": 4215
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 price_list + support_models + deploy_guide 三篇文档。"
+    },
+    {
+      "id": "q181",
+      "type": "cross_doc_compound",
+      "query": "我们正在把业务系统对接到检索服务，请一次梳理清楚：请求签名 HMAC-SHA256 的待签字符串怎么拼、接口错误返回在 HTTP 状态码与业务 code 上有什么约定、服务端开启重排要配哪些参数，以及关键词通道降级时响应字段怎么判断？",
+      "relevant": [
+        {
+          "document": "integration_api",
+          "heading_path": "接口对接与鉴权说明 > 鉴权方式与签名算法 > 签名计算",
+          "start": 343,
+          "end": 1000
+        },
+        {
+          "document": "api_reference",
+          "heading_path": "对外接口参考 > 通用约定 > 错误返回格式",
+          "start": 2803,
+          "end": 2907
+        },
+        {
+          "document": "config_reference",
+          "heading_path": "配置项参考手册 > 检索服务配置 > 重排",
+          "start": 868,
+          "end": 1130
+        },
+        {
+          "document": "dev_code_examples",
+          "heading_path": "开发者接口示例与运维脚本 > 证书与回调的值班脚本 > 降级检索响应",
+          "start": 4233,
+          "end": 4780
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 integration_api + api_reference + config_reference + dev_code_examples 四篇文档。"
+    },
+    {
+      "id": "q182",
+      "type": "cross_doc_compound",
+      "query": "我们计划把存量设备的固件从 v4.x 升级到 v5.2.0，请说明跨大版本的升级路径与配置导出要求、常规变更窗口的时间与验证节点规定，以及升级期间值班人员要重点盯防哪些指标？",
+      "relevant": [
+        {
+          "document": "release_notes",
+          "heading_path": "版本发布说明 > 升级路径与兼容性",
+          "start": 997,
+          "end": 1174
+        },
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 变更窗口",
+          "start": 625,
+          "end": 742
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 固件升级值班要求",
+          "start": 2522,
+          "end": 2651
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 release_notes + ops_change + ops_runbook 三篇文档。"
+    },
+    {
+      "id": "q183",
+      "type": "cross_doc_compound",
+      "query": "针对 3 月 14 日华东门店夜间批量掉线事件，请结合复盘、版本说明与会议纪要讲清四点：当时的直接和深层根因是什么、v5.2.0 做了哪项隔离改动、架构评审会对验证方式有什么决议、以及排障案例总结的容量规划教训是什么？",
+      "relevant": [
+        {
+          "document": "incident_report",
+          "heading_path": "故障复盘报告 > 根因分析",
+          "start": 634,
+          "end": 857
+        },
+        {
+          "document": "release_notes",
+          "heading_path": "版本发布说明 > v5.2.0（当前版本）",
+          "start": 201,
+          "end": 412
+        },
+        {
+          "document": "meeting_minutes",
+          "heading_path": "架构评审会议纪要 > 议题三：会话配额隔离的验证",
+          "start": 675,
+          "end": 908
+        },
+        {
+          "document": "troubleshoot_deep",
+          "heading_path": "深度排障案例集 > 案例二：会话表打满引发的连锁掉线 > 教训",
+          "start": 1962,
+          "end": 2091
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 incident_report + release_notes + meeting_minutes + troubleshoot_deep 四篇文档。"
+    },
+    {
+      "id": "q184",
+      "type": "cross_doc_compound",
+      "query": "新入职运维同学准备逐步接入生产值班，请汇总三块制度：生产环境三级权限分别怎么审批、日常值班交接必须口头确认哪四件事、以及入职后的安全培训与复训周期要求是什么？",
+      "relevant": [
+        {
+          "document": "onboarding",
+          "heading_path": "新员工入职与权限指引 > 权限申请流程",
+          "start": 469,
+          "end": 690
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 值班交接",
+          "start": 480,
+          "end": 611
+        },
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 安全培训",
+          "start": 3351,
+          "end": 3459
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 onboarding + ops_runbook + security_compliance 三篇文档。"
+    },
+    {
+      "id": "q185",
+      "type": "cross_doc_compound",
+      "query": "大客户打算一次采购 20 台 XR-2100 机架款部署进标准机房，请一次性提供三部分信息：机柜尺寸深度与前后维护空间要求、20 台档位对应的阶梯折扣率，以及不同服务等级的月度可用性 SLA 承诺和赔偿比例。",
+      "relevant": [
+        {
+          "document": "support_models",
+          "heading_path": "终端型号与配件指南 > 机柜安装要求",
+          "start": 1740,
+          "end": 1890
+        },
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 阶梯折扣",
+          "start": 797,
+          "end": 997
+        },
+        {
+          "document": "sla_terms",
+          "heading_path": "服务等级协议条款 > 可用性承诺",
+          "start": 159,
+          "end": 302
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 support_models + price_list + sla_terms 三篇文档。"
+    },
+    {
+      "id": "q186",
+      "type": "cross_doc_compound",
+      "query": "我们要制定全链路的设备证书替换方案，请整合四处规范：证书有效期与吊销时限要求、为什么证书变更按一级变更灰度下发、值班证书轮换的四个操作步骤，以及老固件遇到 3 张证书链断裂时的止血和根因处置经验。",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 证书生命周期",
+          "start": 434,
+          "end": 584
+        },
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 证书变更",
+          "start": 1557,
+          "end": 1686
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 证书轮换操作步骤",
+          "start": 761,
+          "end": 918
+        },
+        {
+          "document": "troubleshoot_deep",
+          "heading_path": "深度排障案例集 > 案例一：证书链断裂导致的批量离线 > 处置与改进",
+          "start": 696,
+          "end": 949
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 security_compliance + ops_change + ops_runbook + troubleshoot_deep 四篇文档。"
+    },
+    {
+      "id": "q187",
+      "type": "cross_doc_compound",
+      "query": "研发反馈查不到两周前的调试日志，请梳理三方面依据：服务端日志级别与格式的默认配置项、安全合规对审计/访问/调试三类日志的留存时长规定，以及架构评审会上为什么不同意直接延长调试日志留存？",
+      "relevant": [
+        {
+          "document": "config_reference",
+          "heading_path": "配置项参考手册 > 观测配置 > 日志",
+          "start": 1654,
+          "end": 1823
+        },
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 日志留存",
+          "start": 948,
+          "end": 1071
+        },
+        {
+          "document": "meeting_minutes",
+          "heading_path": "架构评审会议纪要 > 议题二：日志留存策略调整",
+          "start": 428,
+          "end": 673
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 config_reference + security_compliance + meeting_minutes 三篇文档。"
+    },
+    {
+      "id": "q188",
+      "type": "cross_doc_compound",
+      "query": "门店反馈设备后台显示在线但收银业务传不上数据，请从实施、值班和排障案例三个角度说明：布线交付时链路吞吐要怎么三步测试、上行带宽打满时限速策略的粒度与注意点，以及这类伪故障要如何从业务侧反向抓包定位？",
+      "relevant": [
+        {
+          "document": "deploy_guide",
+          "heading_path": "部署实施指南 > 综合布线与链路测试 > 测试与验证",
+          "start": 1606,
+          "end": 2124
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 上行限速与流量整形",
+          "start": 1681,
+          "end": 1825
+        },
+        {
+          "document": "troubleshoot_deep",
+          "heading_path": "深度排障案例集 > 案例三：上行拥塞造成的伪故障 > 反向追踪",
+          "start": 2203,
+          "end": 2513
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 deploy_guide + ops_runbook + troubleshoot_deep 三篇文档。"
+    },
+    {
+      "id": "q189",
+      "type": "cross_doc_compound",
+      "query": "第三方评估团队要对接专项 PRJ-7F3A91 开展联调测试，请汇总三项规定：该专项对接账号凭据的保管与轮换周期、双方固定的周度联调窗口和前置清单要求，以及平台常规接口密钥轮换时的双密钥宽限期机制。",
+      "relevant": [
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 供应商对接凭据",
+          "start": 4359,
+          "end": 4566
+        },
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 供应商联调窗口",
+          "start": 2755,
+          "end": 2928
+        },
+        {
+          "document": "integration_api",
+          "heading_path": "接口对接与鉴权说明 > 鉴权方式与签名算法 > 密钥轮换",
+          "start": 1002,
+          "end": 1185
+        }
+      ],
+      "note": "跨文档复合（cross_doc_compound）。跨 security_compliance + ops_change + integration_api 三篇文档。"
+    },
+    {
+      "id": "q190",
+      "type": "multi_symptom_triage",
+      "query": "一个门店分支的监控面板同时冒出 E1027、E2049 和 W0003 三个报错和告警，请逐一说明它们各自的含义、业务影响以及对应的处置办法。",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 连接与证书类错误（四）",
+          "start": 908,
+          "end": 1215
+        },
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 配额与限流类错误（二）",
+          "start": 2663,
+          "end": 2860
+        },
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 存储与介质类告警（三）",
+          "start": 5145,
+          "end": 5311
+        }
+      ],
+      "note": "并发多症排障（multi_symptom_triage）。同时排查证书缺中间链 E1027、单设备会话超限 E2049 与日志分区满 W0003。"
+    },
+    {
+      "id": "q191",
+      "type": "multi_symptom_triage",
+      "query": "刚做完跨时区部署和密钥切换，回调服务同时出现 E3107、E3108 和 E3112 三种回调错误码，怎么区分这三个报错的直接触发原因并分别修复？",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 回调与签名类错误（二）",
+          "start": 3841,
+          "end": 4033
+        },
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 回调与签名类错误（三）",
+          "start": 4035,
+          "end": 4225
+        },
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 回调与签名类错误（四）",
+          "start": 4227,
+          "end": 4405
+        }
+      ],
+      "note": "并发多症排障（multi_symptom_triage）。区分时间戳过期 E3107、随机串重复 E3108 与密钥版本不匹配 E3112。"
+    },
+    {
+      "id": "q192",
+      "type": "multi_symptom_triage",
+      "query": "业务高峰期值班群同时弹出三条基础设施告警：服务器磁盘使用率超过 90%、数据库连接数超过 80%，而且 Elasticsearch 集群变红了，值班同学对这三项各自应该怎么快速判断和应急处置？",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 磁盘写满应急处置",
+          "start": 1087,
+          "end": 1232
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 数据库连接数告警",
+          "start": 2776,
+          "end": 2901
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > Elasticsearch 集群告警",
+          "start": 2903,
+          "end": 3028
+        }
+      ],
+      "note": "并发多症排障（multi_symptom_triage）。同时处置磁盘写满、数据库连接数告警与 ES 变红三类值班应急告警。"
+    },
+    {
+      "id": "q193",
+      "type": "multi_symptom_triage",
+      "query": "夜间巡检时监控同时报出内存使用率超过 85% 持续 10 分钟、CPU 持续高于 80%，以及消息队列出现明显积压，这三种告警各自该先排查什么指标、再采取什么止血动作？",
+      "relevant": [
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 内存告警处置",
+          "start": 1234,
+          "end": 1374
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > CPU 持续高负载",
+          "start": 1376,
+          "end": 1524
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 消息队列积压",
+          "start": 3030,
+          "end": 3145
+        }
+      ],
+      "note": "并发多症排障（multi_symptom_triage）。同时处置内存告警、CPU 持续高负载与消息队列积压三类资源告警。"
+    },
+    {
+      "id": "q194",
+      "type": "multi_symptom_triage",
+      "query": "某批门店长时间停电恢复后，设备同时上报 W0102 时钟未同步和 E3106 签名不一致，请解释这两个码的含义，以及这种断电后时间偏差导致的签名死锁该怎么临时恢复和根治？",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 设备状态类提示（三）",
+          "start": 7098,
+          "end": 7280
+        },
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 回调与签名类错误（一）",
+          "start": 3649,
+          "end": 3839
+        },
+        {
+          "document": "troubleshoot_deep",
+          "heading_path": "深度排障案例集 > 案例四：时间偏移引发的签名失效 > 处置与改进",
+          "start": 3270,
+          "end": 3599
+        }
+      ],
+      "note": "并发多症排障（multi_symptom_triage）。联动 support_errors（W0102 + E3106）与 troubleshoot_deep 案例四处置步骤。"
+    },
+    {
+      "id": "q195",
+      "type": "multi_symptom_triage",
+      "query": "现场一台设备同时出现 W0005 和 W0103 两个告警，后台显示配置已下发但设备行为完全没变且改完也不保存，这两个告警分别代表什么故障、各自怎么处置？",
+      "relevant": [
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 存储与介质类告警（五）",
+          "start": 5493,
+          "end": 5662
+        },
+        {
+          "document": "support_errors",
+          "heading_path": "售后故障与错误码速查 > 设备状态类提示（四）",
+          "start": 7282,
+          "end": 7473
+        }
+      ],
+      "note": "并发多症排障（multi_symptom_triage）。同时排查存储芯片只读保护 W0005 与配置校验失败回滚 W0103。"
+    },
+    {
+      "id": "q196",
+      "type": "cross_doc_policy_chain",
+      "query": "客户之前已经开具了增值税发票，现在一方面申请订单退款，另一方面希望后续重开发票时更换新的公司抬头和税号，退款审核和发票红冲之间有什么前置依赖，变更发票抬头又要走什么审批和周期？",
+      "relevant": [
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款与发票的关系",
+          "start": 1856,
+          "end": 1990
+        },
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 发票抬头变更",
+          "start": 1670,
+          "end": 1782
+        }
+      ],
+      "note": "跨政策串联（cross_doc_policy_chain）。串联 support_refund（退款前必须红冲）与 billing_policy（抬头/税号变更审批与周期）。"
+    },
+    {
+      "id": "q197",
+      "type": "cross_doc_policy_chain",
+      "query": "一位后付费客户因为账单逾期被停机了，现在既要求按 SLA 协议赔偿停机期间的不可用损失，同时又在后台给另一笔订单提了退款申请，请串联计费、SLA 和售后三条政策说明这三件事各自怎么认定？",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 欠费与停机",
+          "start": 1784,
+          "end": 1913
+        },
+        {
+          "document": "sla_terms",
+          "heading_path": "服务等级协议条款 > 免责情形",
+          "start": 901,
+          "end": 1042
+        },
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 退款被拒的常见原因",
+          "start": 1716,
+          "end": 1854
+        }
+      ],
+      "note": "跨政策串联（cross_doc_policy_chain）。串联欠费停机规则、欠费停机 SLA 免责、以及存在未结清欠款导致退款被拒。"
+    },
+    {
+      "id": "q198",
+      "type": "cross_doc_policy_chain",
+      "query": "客户问采购下单时能不能把批量阶梯折扣、限时促销价和抵扣券一起叠加使用，以及后续如果发生部分退款或服务退费，抵扣券和优惠券分别是怎么处理和返还的？",
+      "relevant": [
+        {
+          "document": "price_list",
+          "heading_path": "价格与折扣对照表 > 折扣计算规则",
+          "start": 999,
+          "end": 1079
+        },
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 抵扣券使用",
+          "start": 1214,
+          "end": 1331
+        },
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 售后退款与优惠券",
+          "start": 3370,
+          "end": 3498
+        }
+      ],
+      "note": "跨政策串联（cross_doc_policy_chain）。串联 price_list 折扣互斥、billing_policy 抵扣券退费扣减、support_refund 退款优惠券返还。"
+    },
+    {
+      "id": "q199",
+      "type": "cross_doc_policy_chain",
+      "query": "境外客户签了跨境供货与服务合同，请一并说明跨境结算在汇率取值、手续费和发票性质上的规定，以及跨境订单发生退款时在部分退款、到账周期、汇损和报关材料上有哪些硬性限制？",
+      "relevant": [
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 跨境结算",
+          "start": 2852,
+          "end": 2956
+        },
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 跨境退款",
+          "start": 3786,
+          "end": 3898
+        }
+      ],
+      "note": "跨政策串联（cross_doc_policy_chain）。串联 billing_policy 跨境结算规则与 support_refund 跨境退款限制。"
+    },
+    {
+      "id": "q200",
+      "type": "cross_doc_policy_chain",
+      "query": "如果节假日变更冻结期内突发严重安全或生产事件必须立刻止血，请串联相关规范说明：冻结期紧急变更需要谁审批、节假日值班安排和响应时限是否放宽，以及安全应急响应的五个阶段和关键时限要求是什么？",
+      "relevant": [
+        {
+          "document": "ops_change",
+          "heading_path": "发布与变更管理规范 > 变更冻结期",
+          "start": 2114,
+          "end": 2226
+        },
+        {
+          "document": "ops_runbook",
+          "heading_path": "值班处置手册 > 节假日值班安排",
+          "start": 4073,
+          "end": 4181
+        },
+        {
+          "document": "security_compliance",
+          "heading_path": "安全合规与审计说明 > 应急响应",
+          "start": 1681,
+          "end": 1813
+        }
+      ],
+      "note": "跨政策串联（cross_doc_policy_chain）。串联变更冻结期双签、节假日值班与响应时限不放宽、安全应急响应五阶段时限。"
+    },
+    {
+      "id": "q201",
+      "type": "cross_doc_policy_chain",
+      "query": "客户租用了设备并交了押金，使用期间遇到硬件损坏，客户要求走 SLA 违约赔偿并把押金折进服务账户余额抵扣，请按政策边界分别说明硬件故障是否归 SLA 管、整机与配件保修期及免责范围，以及押金退还和损坏扣款走什么口径？",
+      "relevant": [
+        {
+          "document": "sla_terms",
+          "heading_path": "服务等级协议条款 > 服务范围",
+          "start": 12,
+          "end": 157
+        },
+        {
+          "document": "support_refund",
+          "heading_path": "退款与售后受理规则 > 保修范围",
+          "start": 2816,
+          "end": 2951
+        },
+        {
+          "document": "billing_policy",
+          "heading_path": "计费与账务政策 > 押金管理",
+          "start": 2031,
+          "end": 2140
+        }
+      ],
+      "note": "跨政策串联（cross_doc_policy_chain）。串联 SLA 服务范围排除硬件故障、保修期限与免责、以及押金退原渠道与损坏扣款规则。"
+    }
+  ]
+}

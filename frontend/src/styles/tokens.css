@@ -1,0 +1,313 @@
+/**
+ * 设计令牌（唯一出处）：Precision Ceramic & Obsidian Telemetry Studio。
+ *
+ * 颜色拆成 RGB 三元组，Tailwind 用 `rgb(var(--c-x) / <alpha-value>)` 读取；
+ * 材质遵循诚实原则：实体卡片读 `--c-surface`，浮动 Chrome 层（顶栏、侧栏抽屉、浮层、弹窗、悬浮条）
+ * 才叠加 `--glass-blur`。换主题只改这一份文件，组件不写明暗分支。
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ── 画布与面 ── */
+  --c-canvas: 242 244 247; /* #F2F4F7 */
+  --c-surface: 255 255 255; /* #FFFFFF */
+  --c-surface-muted: 247 248 250; /* #F7F8FA */
+  --c-surface-sunken: 238 241 245; /* #EEF1F5 */
+
+  /* ── 文字 ── */
+  --c-ink: 17 24 39; /* #111827 */
+  --c-muted: 82 91 105; /* #525B69，对比度 >6:1 */
+  --c-faint: 107 114 128; /* #6B7280，对比度 >4.6:1 */
+  --c-disabled: 156 163 175;
+
+  /* ── 描边 ── */
+  --c-line: 221 226 234;
+  --c-line-strong: 189 197 209;
+
+  /* ── 强调 ── */
+  --c-accent: 0 102 204; /* #0066CC */
+  --c-accent-hover: 0 115 230;
+  --c-accent-soft: 235 244 255; /* #EBF4FF */
+  --c-brand: 0 102 204;
+  --c-danger: 220 38 38; /* #DC2626 */
+  --c-star: 245 158 11;
+
+  /* ── 语义反馈与四态徽章（均满足 WCAG ≥4.5:1） ── */
+  --c-ok: 21 128 61; /* #15803D */
+  --c-ok-bg: 234 247 238; /* #EAF7EE */
+  --c-ok-border: 187 232 202;
+
+  --c-fail: 185 28 28; /* #B91C1C */
+  --c-fail-bg: 254 242 242; /* #FEF2F2 */
+  --c-fail-border: 252 199 199;
+
+  --c-indexing: 161 98 7; /* #A16207 */
+  --c-indexing-bg: 254 249 231; /* #FEF9E7 */
+  --c-indexing-border: 248 221 149;
+
+  --c-queued: 59 78 130;
+  --c-queued-bg: 238 242 252;
+  --c-queued-border: 199 210 240;
+
+  --c-unknown: 75 85 99;
+  --c-unknown-bg: 241 243 246;
+  --c-unknown-border: 218 222 229;
+
+  /* ── 中性灰阶（映射 `slate-*`，深色下反转） ── */
+  --c-slate-50: 248 250 252;
+  --c-slate-100: 241 245 249;
+  --c-slate-200: 226 232 240;
+  --c-slate-300: 203 213 225;
+  --c-slate-400: 148 163 184;
+  --c-slate-500: 100 116 139;
+  --c-slate-600: 71 85 105;
+  --c-slate-700: 51 65 85;
+  --c-slate-800: 30 41 59;
+  --c-slate-900: 15 23 42;
+
+  /* ══════════════ 浮动 Chrome 玻璃令牌（≤20px GPU 预算） ══════════════ */
+  --glass-fill-nav: 255 255 255;
+  --glass-fill-card: 255 255 255;
+  --glass-fill-strong: 255 255 255;
+  --glass-alpha-nav: 0.88;
+  --glass-alpha-card: 1;
+  --glass-alpha-strong: 0.94;
+  --glass-blur: blur(16px) saturate(170%);
+  --glass-blur-soft: blur(12px) saturate(160%);
+  --glass-blur-nav: var(--glass-blur);
+  --glass-stroke: rgb(15 23 42 / 0.08);
+  --glass-edge: rgb(15 23 42 / 0.08);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --glass-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 6px 18px -10px rgb(15 23 42 / 0.12);
+  --glass-shadow-lift: 0 4px 12px rgb(15 23 42 / 0.08), 0 24px 48px -20px rgb(15 23 42 / 0.24);
+  --glass-shadow-nav: 0 1px 2px rgb(15 23 42 / 0.05), 0 6px 16px -12px rgb(15 23 42 / 0.14);
+  --glass-solid: 247 248 250;
+  --glass-solid-card: 255 255 255;
+
+  /* 语义填充与描边 */
+  --fill-hi: rgb(255 255 255 / 0.96);
+  --fill-md: rgb(15 23 42 / 0.045);
+  --fill-lo: rgb(15 23 42 / 0.03);
+  --fill-xlo: rgb(15 23 42 / 0.02);
+  --stroke-hi: rgb(255 255 255 / 0.9);
+  --stroke-md: rgb(15 23 42 / 0.1);
+  --stroke-lo: rgb(15 23 42 / 0.06);
+  --sheen: inset 0 1px 0 rgb(255 255 255 / 0.85);
+  --sheen-soft: inset 0 1px 0 rgb(255 255 255 / 0.45);
+  --well-shadow: inset 0 1px 2px rgb(15 23 42 / 0.06);
+
+  /* ── 圆角（收敛为 3 档 + pill） ── */
+  --r-card: 16px;
+  --r-control: 10px;
+  --r-small: 8px;
+  --r-pill: 999px;
+
+  /* ── 字体栈 ── */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Helvetica Neue',
+    'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+
+  /* ── 统一动效三曲线 + 时长令牌 ── */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 160ms;
+  --dur-fast: 150ms;
+  --dur-panel: 200ms;
+
+  /* ── 杂项 ── */
+  --selection-bg: rgb(0 102 204 / 0.16);
+  --scroll-thumb: rgb(15 23 42 / 0.2);
+  --scroll-thumb-hover: rgb(15 23 42 / 0.34);
+
+  /* ── Element Plus 令牌对齐 ── */
+  --el-color-primary: rgb(var(--c-accent));
+  --el-color-primary-light-3: rgb(51 133 214);
+  --el-color-primary-light-5: rgb(102 163 224);
+  --el-color-primary-light-7: rgb(153 194 235);
+  --el-color-primary-light-8: rgb(184 214 242);
+  --el-color-primary-light-9: rgb(var(--c-accent-soft));
+  --el-color-primary-dark-2: rgb(0 82 163);
+  --el-color-danger: rgb(var(--c-danger));
+  --el-color-warning: rgb(var(--c-indexing));
+  --el-color-success: rgb(var(--c-ok));
+  --el-color-info: rgb(var(--c-muted));
+  --el-border-radius-base: var(--r-control);
+  --el-border-radius-small: var(--r-small);
+  --el-text-color-primary: rgb(var(--c-ink));
+  --el-text-color-regular: rgb(var(--c-slate-700));
+  --el-text-color-secondary: rgb(var(--c-muted));
+  --el-text-color-placeholder: rgb(var(--c-faint));
+  --el-text-color-disabled: rgb(var(--c-disabled));
+  --el-border-color: rgb(var(--c-line));
+  --el-border-color-light: rgb(var(--c-line));
+  --el-border-color-lighter: rgb(var(--c-line));
+  --el-border-color-extra-light: rgb(var(--c-line));
+  --el-bg-color: rgb(var(--c-surface));
+  --el-bg-color-overlay: rgb(var(--c-surface));
+  --el-fill-color-blank: rgb(var(--c-surface));
+  --el-fill-color-light: rgb(var(--c-surface-muted));
+  --el-fill-color-lighter: rgb(var(--c-surface-muted));
+  --el-overlay-color-lighter: rgb(15 23 42 / 0.36);
+  --el-overlay-color: rgb(15 23 42 / 0.54);
+  --el-popper-bg-color-dark: rgb(var(--c-surface));
+  --el-table-header-bg-color: rgb(var(--c-surface-muted));
+  --el-table-border-color: rgb(var(--c-line));
+  --el-table-row-hover-bg-color: rgb(var(--c-surface-muted));
+  --el-box-shadow-light: 0 2px 8px rgb(15 23 42 / 0.06), 0 12px 28px -18px rgb(15 23 42 / 0.16);
+  --el-box-shadow: 0 4px 16px rgb(15 23 42 / 0.08), 0 20px 44px -20px rgb(15 23 42 / 0.24);
+  --el-font-family: var(--font-sans);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --c-canvas: 14 17 22; /* #0E1116 */
+  --c-surface: 22 27 34; /* #161B22 */
+  --c-surface-muted: 28 34 43; /* #1C222B */
+  --c-surface-sunken: 17 21 28; /* #11151C */
+
+  --c-ink: 240 243 247; /* #F0F3F7 */
+  --c-muted: 139 148 158; /* #8B949E */
+  --c-faint: 125 133 144;
+  --c-disabled: 96 104 115;
+
+  --c-line: 48 54 65;
+  --c-line-strong: 72 80 94;
+
+  --c-accent: 77 163 255; /* #4DA3FF */
+  --c-accent-hover: 105 178 255;
+  --c-accent-soft: 22 44 72;
+  --c-brand: 77 163 255;
+  --c-danger: 248 113 113; /* #F87171 */
+  --c-star: 251 191 36;
+
+  --c-ok: 74 222 128; /* #4ADE80 */
+  --c-ok-bg: 22 50 35;
+  --c-ok-border: 42 92 64;
+
+  --c-fail: 248 113 113; /* #F87171 */
+  --c-fail-bg: 64 26 29;
+  --c-fail-border: 118 46 52;
+
+  --c-indexing: 251 191 36; /* #FBBF24 */
+  --c-indexing-bg: 58 44 18;
+  --c-indexing-border: 106 79 28;
+
+  --c-queued: 165 186 236;
+  --c-queued-bg: 30 39 58;
+  --c-queued-border: 60 76 112;
+
+  --c-unknown: 177 184 196;
+  --c-unknown-bg: 36 41 50;
+  --c-unknown-border: 60 67 80;
+
+  /* 灰阶反转 */
+  --c-slate-50: 22 27 34;
+  --c-slate-100: 28 34 43;
+  --c-slate-200: 38 45 56;
+  --c-slate-300: 54 62 76;
+  --c-slate-400: 96 105 119;
+  --c-slate-500: 139 148 158;
+  --c-slate-600: 168 176 186;
+  --c-slate-700: 204 210 218;
+  --c-slate-800: 226 231 238;
+  --c-slate-900: 240 243 247;
+
+  /* 深色浮动玻璃 */
+  --glass-fill-nav: 22 27 34;
+  --glass-fill-card: 22 27 34;
+  --glass-fill-strong: 28 34 43;
+  --glass-alpha-nav: 0.9;
+  --glass-alpha-card: 1;
+  --glass-alpha-strong: 0.95;
+  --glass-stroke: rgb(240 246 252 / 0.1);
+  --glass-edge: rgb(0 0 0 / 0.55);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 24px -14px rgb(0 0 0 / 0.65);
+  --glass-shadow-lift: 0 4px 14px rgb(0 0 0 / 0.55), 0 28px 56px -24px rgb(0 0 0 / 0.85);
+  --glass-shadow-nav: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 16px -12px rgb(0 0 0 / 0.6);
+  --glass-solid: 22 27 34;
+  --glass-solid-card: 28 34 43;
+
+  --fill-hi: rgb(255 255 255 / 0.11);
+  --fill-md: rgb(255 255 255 / 0.07);
+  --fill-lo: rgb(255 255 255 / 0.045);
+  --fill-xlo: rgb(255 255 255 / 0.03);
+  --stroke-hi: rgb(255 255 255 / 0.16);
+  --stroke-md: rgb(255 255 255 / 0.11);
+  --stroke-lo: rgb(255 255 255 / 0.07);
+  --sheen: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --sheen-soft: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45);
+
+  --selection-bg: rgb(77 163 255 / 0.28);
+  --scroll-thumb: rgb(255 255 255 / 0.18);
+  --scroll-thumb-hover: rgb(255 255 255 / 0.3);
+
+  /* Element Plus 深色覆盖 */
+  --el-color-primary: rgb(var(--c-accent));
+  --el-color-primary-light-3: rgb(105 178 255);
+  --el-color-primary-light-5: rgb(128 191 255);
+  --el-color-primary-light-7: rgb(153 204 255);
+  --el-color-primary-light-8: rgb(179 217 255);
+  --el-color-primary-light-9: rgb(var(--c-accent-soft));
+  --el-color-primary-dark-2: rgb(42 132 232);
+  --el-color-danger: rgb(var(--c-danger));
+  --el-color-warning: rgb(var(--c-indexing));
+  --el-color-success: rgb(var(--c-ok));
+  --el-color-info: rgb(var(--c-muted));
+  --el-bg-color: rgb(var(--c-surface));
+  --el-bg-color-overlay: rgb(var(--c-surface-muted));
+  --el-bg-color-page: rgb(var(--c-canvas));
+  --el-text-color-primary: rgb(var(--c-ink));
+  --el-text-color-regular: rgb(var(--c-slate-700));
+  --el-text-color-secondary: rgb(var(--c-muted));
+  --el-text-color-placeholder: rgb(var(--c-faint));
+  --el-border-color: rgb(var(--c-line));
+  --el-border-color-light: rgb(var(--c-line));
+  --el-border-color-lighter: rgb(var(--c-line));
+  --el-fill-color-blank: rgb(var(--c-surface));
+  --el-fill-color-light: rgb(var(--c-surface-muted));
+  --el-fill-color-lighter: rgb(var(--c-surface-muted));
+  --el-overlay-color-lighter: rgb(0 0 0 / 0.6);
+  --el-overlay-color: rgb(0 0 0 / 0.72);
+  --el-popper-bg-color-dark: rgb(var(--c-surface-muted));
+  --el-table-header-bg-color: rgb(var(--c-surface-muted));
+  --el-table-border-color: rgb(var(--c-line));
+  --el-table-row-hover-bg-color: rgb(255 255 255 / 0.035);
+  --el-mask-color: rgb(0 0 0 / 0.64);
+}
+
+/**
+ * 无障碍降级：浅色与深色同等生效（匹配 `:root[data-theme='dark']` 特异性）。
+ */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme='dark'] {
+    --glass-alpha-nav: 1;
+    --glass-alpha-card: 1;
+    --glass-alpha-strong: 1;
+    --glass-blur: none;
+    --glass-blur-soft: none;
+    --glass-blur-nav: none;
+    --el-bg-color: rgb(var(--glass-solid));
+    --el-bg-color-overlay: rgb(var(--glass-solid-card));
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --c-line: 120 128 140;
+    --c-line-strong: 75 82 94;
+    --c-muted: 52 58 68;
+    --c-faint: 58 64 74;
+  }
+  :root[data-theme='dark'] {
+    --c-line: 168 176 190;
+    --c-line-strong: 210 216 226;
+    --c-muted: 214 218 226;
+    --c-faint: 200 206 216;
+  }
+}
